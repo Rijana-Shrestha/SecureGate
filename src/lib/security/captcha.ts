@@ -1,0 +1,163 @@
+import "server-only";
+
+import { createHash, randomBytes, randomInt, randomUUID } from "crypto";
+import { readFile } from "fs/promises";
+import path from "path";
+import sharp from "sharp";
+import { prisma } from "../prisma";
+import { captchaImages, type CaptchaCategory } from "./captcha-images";
+
+const CAPTCHA_EXPIRY_MINUTES = 5;
+const MAX_ATTEMPTS = 5;
+const IMAGES_PER_CHALLENGE = 9;
+const CORRECT_IMAGES = 3;
+
+function hashToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+function shuffle<T>(items: T[]): T[] {
+  const shuffled = [...items];
+
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+
+  return shuffled;
+}
+
+function chooseRandomCategory(): CaptchaCategory {
+  const categories: CaptchaCategory[] = ["cats", "dogs", "bicycles"];
+
+  return categories[randomInt(categories.length)];
+}
+
+export async function createCaptchaChallenge() {
+  const category = chooseRandomCategory();
+
+  const correctImages = shuffle(
+    captchaImages.filter((image) => image.category === category),
+  ).slice(0, CORRECT_IMAGES);
+
+  const otherImages = shuffle(
+    captchaImages.filter((image) => image.category !== category),
+  ).slice(0, IMAGES_PER_CHALLENGE - CORRECT_IMAGES);
+
+  // Fresh random IDs and inline data prevent image filenames from being exposed.
+  const challengeImages = await Promise.all(
+    shuffle([...correctImages, ...otherImages]).map(async (image) => {
+      const original = await readFile(
+        path.join(process.cwd(), "captcha-images", image.file),
+      );
+
+      // Random crop, brightness and quality so the bytes differ every challenge.
+      const file = await sharp(original)
+        .resize(220, 220, { fit: "cover" })
+        .extract({ left: randomInt(21), top: randomInt(21), width: 200, height: 200 })
+        .modulate({ brightness: 0.9 + randomInt(21) / 100 })
+        .jpeg({ quality: 70 + randomInt(21) })
+        .toBuffer();
+
+      return {
+        id: randomUUID(),
+        category: image.category,
+        src: `data:image/jpeg;base64,${file.toString("base64")}`,
+      };
+    }),
+  );
+
+  const token = randomBytes(32).toString("hex");
+
+  const expiresAt = new Date(Date.now() + CAPTCHA_EXPIRY_MINUTES * 60 * 1000);
+
+  await prisma.captchaChallenge.create({
+    data: {
+      tokenHash: hashToken(token),
+      expectedImageIds: challengeImages
+        .filter((image) => image.category === category)
+        .map((image) => image.id),
+      expiresAt,
+    },
+  });
+
+  return {
+    token,
+    instruction: `Select all images containing ${category}.`,
+    images: challengeImages.map(({ id, src }) => ({ id, src })),
+    expiresAt,
+  };
+}
+
+export async function verifyCaptchaChallenge(
+  token: string,
+  selectedImageIds: string[],
+): Promise<boolean> {
+  if (
+    !/^[a-f0-9]{64}$/.test(token) ||
+    !Array.isArray(selectedImageIds) ||
+    selectedImageIds.length !== CORRECT_IMAGES ||
+    selectedImageIds.some((id) => typeof id !== "string") ||
+    new Set(selectedImageIds).size !== selectedImageIds.length
+  ) {
+    return false;
+  }
+
+  const tokenHash = hashToken(token);
+
+  return prisma.$transaction(async (tx) => {
+    const challenge = await tx.captchaChallenge.findUnique({
+      where: { tokenHash },
+    });
+
+    if (!challenge) return false;
+
+    const now = new Date();
+
+    if (
+      challenge.usedAt ||
+      challenge.expiresAt <= now ||
+      challenge.attempts >= MAX_ATTEMPTS
+    ) {
+      return false;
+    }
+
+    const expected = new Set(challenge.expectedImageIds);
+    const selected = new Set(selectedImageIds);
+
+    const correct =
+      expected.size === selected.size &&
+      [...expected].every((id) => selected.has(id));
+
+    if (!correct) {
+      await tx.captchaChallenge.updateMany({
+        where: {
+          id: challenge.id,
+          usedAt: null,
+          attempts: { lt: MAX_ATTEMPTS },
+          expiresAt: { gt: now },
+        },
+        data: {
+          attempts: { increment: 1 },
+        },
+      });
+
+      return false;
+    }
+
+    // Atomically consume the challenge so concurrent requests cannot reuse it.
+    const consumed = await tx.captchaChallenge.updateMany({
+      where: {
+        id: challenge.id,
+        usedAt: null,
+        attempts: { lt: MAX_ATTEMPTS },
+        expiresAt: { gt: new Date() },
+      },
+      data: {
+        usedAt: new Date(),
+      },
+    });
+
+    return consumed.count === 1;
+  });
+}

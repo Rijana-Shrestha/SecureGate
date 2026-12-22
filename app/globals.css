@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --border: #e2e8f0;
+  --muted: #64748b;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), sans-serif;
+}
+
+/* SecureGate theme: navy with a warm gold accent. Unlayered, so it overrides Tailwind defaults. */
+:root {
+  --color-blue-50: #f0f4fa; --color-blue-100: #dde6f3; --color-blue-200: #bccbe4;
+  --color-blue-500: #2f4f86; --color-blue-600: #1b3664; --color-blue-700: #12264a;
+  --color-blue-800: #0f2142; --color-blue-900: #0b1831; --color-blue-950: #081226;
+  --gold: #c8922e; --primary: #1b3664; --background: #f5f6f8;
+}
+h1, h2 { font-family: var(--font-heading), Georgia, serif; }
+
+/* Login, MFA, OTP and password pages */
+.auth-shell main:not([class*="lg:grid"]) {
+  background: radial-gradient(circle at 12% 15%, #dbe5f6 0, transparent 38%),
+    radial-gradient(circle at 90% 88%, #f6e8cc 0, transparent 36%), #f5f6f8;
+}
+.auth-shell main:not([class*="lg:grid"]) > div {
+  border-top: 5px solid var(--color-blue-600);
+  box-shadow: 0 22px 50px -20px rgb(16 43 80 / 0.3);
+}
+
+/* Home */
+.home > header { border-top: 5px solid var(--color-blue-600); }
+.home > section:first-of-type {
+  max-width: none;
+  padding-inline: max(1.5rem, calc((100% - 76rem) / 2));
+  background: radial-gradient(circle at 85% 20%, #f6e8cc 0, transparent 35%),
+    linear-gradient(160deg, #e6edf9, #ffffff 65%);
+}
+.home h1 span { text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 10px; text-decoration-thickness: 5px; }
+
+/* Dashboard */
+.dash > header { border-top: 5px solid var(--color-blue-600); border-bottom: 2px solid var(--gold); }
+.dash .grid > div.bg-white { border-top: 3px solid var(--gold); }
