@@ -11,7 +11,10 @@ import {
 const LOGIN_RATE_LIMIT_SCOPE = "password-login";
 
 export class LoginError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    public readonly retryAfterSeconds = 0,
+  ) {
     super(message);
     this.name = "LoginError";
   }
@@ -31,7 +34,8 @@ export async function verifyLoginCredentials(
 
   if (!rateLimit.allowed) {
     throw new LoginError(
-      "Too many unsuccessful login attempts. Please try again in 15 minutes.",
+      "Too many unsuccessful login attempts.",
+      rateLimit.retryAfterSeconds,
     );
   }
 
@@ -57,7 +61,10 @@ export async function verifyLoginCredentials(
 
     if (!passwordIsValid) {
       await audit("LOGIN_FAILED");
-      throw new LoginError(getFailedLoginMessage(rateLimit.remainingAttempts));
+      throw new LoginError(
+        getFailedLoginMessage(rateLimit.remainingAttempts),
+        rateLimit.retryAfterSeconds,
+      );
     }
 
     await resetRateLimit(LOGIN_RATE_LIMIT_SCOPE, normalizedIdentifier);
@@ -98,7 +105,10 @@ export async function verifyLoginCredentials(
 
   if (!pendingRegistration) {
     await audit("LOGIN_FAILED");
-      throw new LoginError(getFailedLoginMessage(rateLimit.remainingAttempts));
+    throw new LoginError(
+      getFailedLoginMessage(rateLimit.remainingAttempts),
+      rateLimit.retryAfterSeconds,
+    );
   }
 
   // Verify the same Argon2id password hash used during registration.
@@ -109,7 +119,10 @@ export async function verifyLoginCredentials(
 
   if (!passwordIsValid) {
     await audit("LOGIN_FAILED");
-      throw new LoginError(getFailedLoginMessage(rateLimit.remainingAttempts));
+    throw new LoginError(
+      getFailedLoginMessage(rateLimit.remainingAttempts),
+      rateLimit.retryAfterSeconds,
+    );
   }
 
   await resetRateLimit(LOGIN_RATE_LIMIT_SCOPE, normalizedIdentifier);
@@ -129,7 +142,7 @@ export async function verifyLoginCredentials(
 
 function getFailedLoginMessage(remainingAttempts: number): string {
   if (remainingAttempts === 0) {
-    return "Incorrect username/email or password. This was your last attempt. Further attempts are temporarily blocked for 15 minutes.";
+    return "Incorrect username/email or password.";
   }
 
   return `Incorrect username/email or password. ${remainingAttempts} attempt${remainingAttempts === 1 ? "" : "s"} remaining.`;

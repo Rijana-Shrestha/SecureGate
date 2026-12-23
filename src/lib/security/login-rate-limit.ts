@@ -94,7 +94,9 @@ export async function consumeRateLimit(
 
     return {
       allowed: true,
-      retryAfterSeconds: 0,
+      retryAfterSeconds: blockedUntil
+        ? Math.ceil((blockedUntil.getTime() - now.getTime()) / 1000)
+        : 0,
       remainingAttempts: Math.max(0, maxAttempts - attempts),
     };
   });

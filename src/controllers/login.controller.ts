@@ -95,7 +95,21 @@ export async function loginUser(request: Request) {
     );
   } catch (error) {
     if (error instanceof LoginError) {
-      return NextResponse.json({ error: error.message }, { status: 401 });
+      const isRateLimited = error.retryAfterSeconds > 0;
+      return NextResponse.json(
+        {
+          error: error.message,
+          ...(isRateLimited
+            ? { retryAfterSeconds: error.retryAfterSeconds }
+            : {}),
+        },
+        {
+          status: isRateLimited ? 429 : 401,
+          ...(isRateLimited
+            ? { headers: { "Retry-After": String(error.retryAfterSeconds) } }
+            : {}),
+        },
+      );
     }
 
     console.error("Login error:", error);

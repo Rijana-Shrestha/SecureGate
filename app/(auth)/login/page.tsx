@@ -1,8 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+
+type LoginResponse = {
+  error?: string;
+  requiresMFA?: boolean;
+  registrationPending?: boolean;
+  redirectTo?: string;
+  retryAfterSeconds?: number;
+};
+
+function formatRemainingTime(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  const parts: string[] = [];
+
+  if (minutes > 0) {
+    parts.push(`${minutes} minute${minutes === 1 ? "" : "s"}`);
+  }
+  if (seconds > 0 || minutes === 0) {
+    parts.push(`${seconds} second${seconds === 1 ? "" : "s"}`);
+  }
+
+  return parts.join(" and ");
+}
 
 function EyeIcon({ visible }: { visible: boolean }) {
   return visible ? (
@@ -52,10 +75,41 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [retryAfterSeconds, setRetryAfterSeconds] = useState<number | null>(
+    null,
+  );
+  const [lockoutDeadline, setLockoutDeadline] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (lockoutDeadline === null) return;
+
+    const timer = window.setInterval(() => {
+      const remaining = Math.max(
+        0,
+        Math.ceil((lockoutDeadline - Date.now()) / 1000),
+      );
+      setRetryAfterSeconds(remaining);
+      if (remaining === 0) window.clearInterval(timer);
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [lockoutDeadline]);
+
+  const hasLoginNotice = Boolean(error) || retryAfterSeconds !== null;
+  const loginNotice =
+    retryAfterSeconds === 0
+      ? "The lockout period has ended. You can try again now."
+      : retryAfterSeconds !== null
+        ? `${error || "Too many unsuccessful login attempts."} Please try again in ${formatRemainingTime(retryAfterSeconds)}.`
+        : error;
 
   async function handlePasswordLogin(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    if (retryAfterSeconds === 0) {
+      setRetryAfterSeconds(null);
+      setLockoutDeadline(null);
+    }
     setIsSubmitting(true);
 
     try {
@@ -67,11 +121,26 @@ export default function LoginPage() {
         body: JSON.stringify({ identifier, password }),
       });
 
-      const result = await response.json();
+      const result: LoginResponse = await response.json();
 
       if (!response.ok) {
+        if (
+          typeof result.retryAfterSeconds === "number" &&
+          result.retryAfterSeconds > 0
+        ) {
+          setRetryAfterSeconds(result.retryAfterSeconds);
+          setLockoutDeadline(
+            Date.now() + result.retryAfterSeconds * 1000,
+          );
+        } else {
+          setRetryAfterSeconds(null);
+          setLockoutDeadline(null);
+        }
         throw new Error(result.error || "Unable to sign in. Please try again.");
       }
+
+      setRetryAfterSeconds(null);
+      setLockoutDeadline(null);
 
       // Resume an unfinished registration.
       if (result.registrationPending && result.redirectTo) {
@@ -166,6 +235,8 @@ export default function LoginPage() {
                 onChange={(event) => {
                   setIdentifier(event.target.value);
                   setError("");
+                  setRetryAfterSeconds(null);
+                  setLockoutDeadline(null);
                 }}
                 placeholder="Enter your username or email"
                 required
@@ -194,8 +265,13 @@ export default function LoginPage() {
                   placeholder="Enter your password"
                   required
                   autoComplete="current-password"
-                  aria-invalid={!!error}
-                  aria-describedby={error ? "password-error" : undefined}
+                  aria-invalid={
+                    !!error ||
+                    (retryAfterSeconds !== null && retryAfterSeconds > 0)
+                  }
+                  aria-describedby={
+                    hasLoginNotice ? "password-error" : undefined
+                  }
                   className={`w-full rounded-lg border px-4 py-3 pr-20 outline-none focus:border-blue-600 ${
                     error ? "border-red-500" : "border-slate-300"
                   }`}
@@ -212,13 +288,13 @@ export default function LoginPage() {
                 </button>
               </div>
 
-              {error && (
+              {hasLoginNotice && (
                 <p
                   id="password-error"
                   role="alert"
                   className="mt-2 text-sm font-medium text-red-600"
                 >
-                  {error}
+                  {loginNotice}
                 </p>
               )}
             </div>
@@ -234,7 +310,10 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={
+                isSubmitting ||
+                (retryAfterSeconds !== null && retryAfterSeconds > 0)
+              }
               className="w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
             >
               {isSubmitting ? "Signing in..." : "Continue"}
