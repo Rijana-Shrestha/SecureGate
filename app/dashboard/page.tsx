@@ -177,7 +177,9 @@ export default async function DashboardPage() {
             </p>
           </div>
 
-          <ChangePasswordForm />
+          <ChangePasswordForm
+            identity={[session.user.username, session.user.email]}
+          />
         </section>
 
         {/* Footer */}

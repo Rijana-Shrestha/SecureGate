@@ -72,6 +72,7 @@ export default function LoginPage() {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
+  const [useRecovery, setUseRecovery] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -129,9 +130,7 @@ export default function LoginPage() {
           result.retryAfterSeconds > 0
         ) {
           setRetryAfterSeconds(result.retryAfterSeconds);
-          setLockoutDeadline(
-            Date.now() + result.retryAfterSeconds * 1000,
-          );
+          setLockoutDeadline(Date.now() + result.retryAfterSeconds * 1000);
         } else {
           setRetryAfterSeconds(null);
           setLockoutDeadline(null);
@@ -326,22 +325,29 @@ export default function LoginPage() {
                 htmlFor="code"
                 className="mb-2 block text-sm font-medium text-slate-700"
               >
-                Authenticator Code
+                {useRecovery ? "Recovery Code" : "Authenticator Code"}
               </label>
 
               <input
                 id="code"
                 type="text"
-                inputMode="numeric"
+                inputMode={useRecovery ? "text" : "numeric"}
                 autoComplete="one-time-code"
-                maxLength={6}
-                pattern="[0-9]{6}"
+                maxLength={useRecovery ? 19 : 6}
+                pattern={useRecovery ? undefined : "[0-9]{6}"}
                 value={code}
                 onChange={(event) => {
-                  setCode(event.target.value.replace(/\D/g, ""));
+                  const value = event.target.value;
+                  setCode(
+                    useRecovery
+                      ? value.toUpperCase().replace(/[^A-F0-9-]/g, "")
+                      : value.replace(/\D/g, ""),
+                  );
                   setError("");
                 }}
-                placeholder="Enter 6-digit code"
+                placeholder={
+                  useRecovery ? "XXXX-XXXX-XXXX-XXXX" : "Enter 6-digit code"
+                }
                 required
                 aria-invalid={!!error}
                 aria-describedby={error ? "mfa-error" : undefined}
@@ -362,8 +368,26 @@ export default function LoginPage() {
             </div>
 
             <button
+              type="button"
+              onClick={() => {
+                setUseRecovery(!useRecovery);
+                setCode("");
+              }}
+              className="text-sm font-medium text-blue-600 hover:underline"
+            >
+              {useRecovery
+                ? "Use authenticator code instead"
+                : "Lost your phone? Use a recovery code"}
+            </button>
+
+            <button
               type="submit"
-              disabled={isSubmitting || code.length !== 6}
+              disabled={
+                isSubmitting ||
+                (useRecovery
+                  ? code.replace(/-/g, "").length !== 16
+                  : code.length !== 6)
+              }
               className="w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
             >
               {isSubmitting ? "Verifying..." : "Verify and Sign In"}

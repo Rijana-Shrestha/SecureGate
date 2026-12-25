@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { evaluatePasswordStrength } from "@/lib/security/password-strength";
 
-export default function ChangePasswordForm() {
+export default function ChangePasswordForm({
+  identity,
+}: {
+  identity: string[];
+}) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -15,7 +19,7 @@ export default function ChangePasswordForm() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const strength = evaluatePasswordStrength(newPassword);
+  const strength = evaluatePasswordStrength(newPassword, identity);
 
   // Use consistent colours based on the actual strength score.
   const strengthColor =

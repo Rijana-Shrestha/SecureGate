@@ -56,10 +56,10 @@ export async function verifyLoginMFAController(request: Request) {
       body === null ||
       !("code" in body) ||
       typeof body.code !== "string" ||
-      !/^\d{6}$/.test(body.code)
+      !/^(\d{6}|[A-Fa-f0-9-]{16,19})$/.test(body.code)
     ) {
       return NextResponse.json(
-        { error: "Please enter a valid six-digit authenticator code." },
+        { error: "Enter a six-digit authenticator code or a recovery code." },
         { status: 400 },
       );
     }

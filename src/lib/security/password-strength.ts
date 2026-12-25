@@ -8,11 +8,18 @@ zxcvbnOptions.setOptions({
   graphs: common.adjacencyGraphs,
 });
 
+// Blocks name parts too: "rijanashrestha" also blocks "Rijan...".
 export function containsIdentity(password: string, inputs: string[]) {
   const p = password.toLowerCase();
   return inputs
-    .flatMap((v) => [v, v.split("@")[0]])
-    .some((v) => v.length >= 3 && p.includes(v.toLowerCase()));
+    .flatMap((v) =>
+      v
+        .toLowerCase()
+        .split("@")[0]
+        .split(/[^a-z0-9]+/),
+    )
+    .filter((part) => part.length >= 3)
+    .some((part) => p.includes(part.length >= 5 ? part.slice(0, 5) : part));
 }
 
 export type PasswordStrength = {
@@ -23,27 +30,68 @@ export type PasswordStrength = {
 
 // The only place the password rules are defined (UI and server both use it).
 export const passwordRules = [
-  { label: "At least 12 characters", message: "Password must contain at least 12 characters.", test: (p: string) => p.length >= 12 },
-  { label: "One uppercase letter (A-Z)", message: "Password must contain at least one uppercase letter.", test: (p: string) => /[A-Z]/.test(p) },
-  { label: "One lowercase letter (a-z)", message: "Password must contain at least one lowercase letter.", test: (p: string) => /[a-z]/.test(p) },
-  { label: "One number (0-9)", message: "Password must contain at least one number.", test: (p: string) => /[0-9]/.test(p) },
-  { label: "One special character (!@#$...)", message: "Password must contain at least one special character.", test: (p: string) => /[^A-Za-z0-9]/.test(p) },
-  { label: "Hard to guess (no common words or patterns)", message: "This password is easy to guess. Try several unrelated words.", test: (p: string) => p.length >= 12 && !isCommonPassword(p) },
+  {
+    label: "At least 12 characters",
+    message: "Password must contain at least 12 characters.",
+    test: (p: string) => p.length >= 12,
+  },
+  {
+    label: "One uppercase letter (A-Z)",
+    message: "Password must contain at least one uppercase letter.",
+    test: (p: string) => /[A-Z]/.test(p),
+  },
+  {
+    label: "One lowercase letter (a-z)",
+    message: "Password must contain at least one lowercase letter.",
+    test: (p: string) => /[a-z]/.test(p),
+  },
+  {
+    label: "One number (0-9)",
+    message: "Password must contain at least one number.",
+    test: (p: string) => /[0-9]/.test(p),
+  },
+  {
+    label: "One special character (!@#$...)",
+    message: "Password must contain at least one special character.",
+    test: (p: string) => /[^A-Za-z0-9]/.test(p),
+  },
+  {
+    label: "Hard to guess (no common words or patterns)",
+    message: "This password is easy to guess. Try several unrelated words.",
+    test: (p: string) =>
+      p.length >= 12 &&
+      !isCommonPassword(p) &&
+      zxcvbn(p.slice(0, 128)).score >= 4,
+  },
 ];
 
-export function evaluatePasswordStrength(password: string, inputs: string[] = []): PasswordStrength {
+export function evaluatePasswordStrength(
+  password: string,
+  inputs: string[] = [],
+): PasswordStrength {
   const failed = passwordRules.filter((rule) => !rule.test(password));
   const personal = containsIdentity(password, inputs);
-  const guess = typeof window === "undefined"
-    ? { score: 0, feedback: { suggestions: [] as string[] } }
-    : zxcvbn(password.slice(0, 128), inputs.filter(Boolean));
+  const guess =
+    typeof window === "undefined"
+      ? { score: 0, feedback: { suggestions: [] as string[] } }
+      : zxcvbn(password.slice(0, 128), inputs.filter(Boolean));
   const lengthCap = password.length < 12 ? 2 : password.length < 14 ? 4 : 5;
-  let score = Math.min(guess.score + 1, lengthCap, passwordRules.length - failed.length);
+  let score = Math.min(
+    guess.score + 1,
+    lengthCap,
+    passwordRules.length - failed.length,
+  );
   if (personal || isCommonPassword(password)) score = Math.min(score, 2);
   if (!password) score = 0;
 
   const label =
-    score === 5 ? "Strong" : score >= 3 ? "Moderate" : score >= 1 ? "Weak" : "Very Weak";
+    score === 5
+      ? "Strong"
+      : score >= 3
+        ? "Moderate"
+        : score >= 1
+          ? "Weak"
+          : "Very Weak";
 
   const feedback = failed.map((rule) => rule.message);
   if (personal) feedback.push("Do not include your username or email.");

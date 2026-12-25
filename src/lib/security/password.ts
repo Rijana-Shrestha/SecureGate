@@ -19,7 +19,7 @@ export const passwordSchema = z
     "This password is too common. Please choose a stronger password.",
   )
   .refine(
-    (password) => zxcvbn(password.slice(0, 128)).score >= 3,
+    (password) => zxcvbn(password.slice(0, 128)).score >= 4,
     "This password is easy to guess. Try several unrelated words.",
   );
 

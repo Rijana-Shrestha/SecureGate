@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { useEffect, Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   evaluatePasswordStrength,
@@ -59,7 +59,17 @@ function ResetPasswordForm() {
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const strength = evaluatePasswordStrength(password);
+  const [identity, setIdentity] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!token) return;
+    fetch("/api/auth/reset-password", { headers: { "x-reset-token": token } })
+      .then((response) => response.json())
+      .then((data) => setIdentity(data.identity ?? []))
+      .catch(() => {});
+  }, [token]);
+
+  const strength = evaluatePasswordStrength(password, identity);
   const strengthColors = getPasswordStrengthColors(strength.score);
 
   const requirements = [
