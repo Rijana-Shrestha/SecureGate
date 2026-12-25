@@ -4,7 +4,7 @@ import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-const FROM_EMAIL = "SecureGate <onboarding@resend.dev>";
+const FROM_EMAIL = "SecureGate <noreply@rijanashrestha.com.np>";
 
 export async function sendVerificationOTP(email: string, otp: string) {
   const { data, error } = await resend.emails.send({
