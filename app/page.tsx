@@ -6,45 +6,50 @@ const features = [
     title: "Strong Password Protection",
     description:
       "Protect accounts with secure Argon2id password hashing and intelligent password strength evaluation.",
+    icon: "🔐",
   },
   {
     number: "02",
     title: "Image CAPTCHA Verification",
     description:
       "Help prevent automated registrations through an interactive image-selection security challenge.",
+    icon: "🧩",
   },
   {
     number: "03",
     title: "Multi-Factor Authentication",
     description:
-      "Add another layer of account protection using authenticator-based verification and recovery codes.",
+      "Add another layer of account protection using authenticator-based verification and account recovery.",
+    icon: "🛡️",
   },
 ];
 
 export default function Home() {
   return (
-    <main className="home min-h-screen bg-white text-slate-900">
+    <main className="home min-h-screen bg-white font-sans text-slate-900">
       {/* Navigation */}
-      <header className="border-b border-slate-100">
-        <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-8">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-lg font-bold text-white">
+      <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/95 backdrop-blur-md">
+        <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-8">
+          <Link href="/" className="flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-900 text-xl font-bold text-white shadow-sm">
               S
             </span>
-            <span className="text-xl font-bold tracking-tight">SecureGate</span>
+            <span className="text-2xl font-bold tracking-tight text-slate-900">
+              SecureGate
+            </span>
           </Link>
 
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-5 sm:gap-8">
             <Link
               href="/login"
-              className="text-sm font-semibold text-slate-600 transition hover:text-blue-600"
+              className="text-base font-semibold text-slate-800 transition-colors hover:text-blue-700 hover:font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700"
             >
               Log in
             </Link>
 
             <Link
               href="/register"
-              className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+              className="rounded-xl bg-blue-700 px-5 py-3 text-base font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-blue-900 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700"
             >
               Get started
             </Link>
@@ -53,10 +58,10 @@ export default function Home() {
       </header>
 
       {/* Hero section */}
-      <section className="mx-auto grid max-w-7xl items-center gap-14 px-6 py-24 lg:grid-cols-2 lg:px-8 lg:py-32">
+      <section className="mx-auto grid max-w-7xl items-center gap-14 px-6 py-16 lg:grid-cols-2 lg:px-8 lg:py-24">
         <div>
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700">
-            <span className="h-2 w-2 rounded-full bg-blue-600" />
+            <span className="h-2 w-2 rounded-full bg-green-600" />
             Security-focused authentication
           </div>
 
@@ -74,14 +79,14 @@ export default function Home() {
           <div className="mt-9 flex flex-wrap gap-4">
             <Link
               href="/register"
-              className="rounded-lg bg-blue-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+              className="rounded-lg bg-blue-700 px-7 py-4 text-base font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-blue-900 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700"
             >
               Create an account →
             </Link>
 
             <Link
               href="/login"
-              className="rounded-lg border border-slate-200 px-6 py-3.5 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-600"
+              className="rounded-lg border border-slate-200 px-7 py-4 text-base font-semibold text-slate-700 transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-500 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700"
             >
               Sign in
             </Link>
@@ -136,34 +141,48 @@ export default function Home() {
       </section>
 
       {/* Features */}
-      <section className="border-t border-slate-100 bg-slate-50 py-20">
+      <section className="border-t border-slate-100 bg-slate-50 py-24">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <p className="text-sm font-bold uppercase tracking-widest text-blue-600">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-sm font-bold uppercase tracking-[0.18em] text-blue-800">
               Built with security in mind
             </p>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+
+            <h2 className="mt-4 font-serif text-4xl font-bold leading-tight tracking-tight text-slate-950 sm:text-5xl">
               Multiple layers of protection.
             </h2>
-            <p className="mt-4 leading-7 text-slate-600">
-              SecureGate combines several security mechanisms to make account
+
+            <p className="mt-5 text-lg leading-8 text-slate-600">
+              SecureGate combines essential security mechanisms to make account
               registration and authentication more secure.
             </p>
           </div>
 
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
+          <div className="mt-16 grid gap-7 md:grid-cols-3">
             {features.map((feature) => (
               <article
                 key={feature.number}
-                className="rounded-2xl border border-slate-200 bg-white p-7 transition hover:-translate-y-1 hover:shadow-lg"
+                className="group rounded-2xl border border-slate-200 bg-white p-8 shadow-sm transition-all duration-300 hover:-translate-y-2 hover:border-blue-200 hover:shadow-xl hover:shadow-slate-200/70"
               >
-                <span className="text-sm font-bold text-blue-600">
-                  {feature.number}
-                </span>
-                <h3 className="mt-5 text-xl font-bold">{feature.title}</h3>
-                <p className="mt-3 text-sm leading-7 text-slate-600">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold tracking-widest text-blue-800">
+                    {feature.number}
+                  </span>
+
+                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-2xl transition-colors group-hover:bg-blue-100">
+                    {feature.icon}
+                  </span>
+                </div>
+
+                <h3 className="mt-7 text-xl font-bold leading-snug text-slate-900">
+                  {feature.title}
+                </h3>
+
+                <p className="mt-4 text-base leading-7 text-slate-600">
                   {feature.description}
                 </p>
+
+                <div className="mt-7 h-1 w-12 rounded-full bg-amber-400 transition-all duration-300 group-hover:w-20" />
               </article>
             ))}
           </div>
@@ -171,26 +190,49 @@ export default function Home() {
       </section>
 
       {/* Bottom CTA */}
-      <section className="mx-auto max-w-7xl px-6 py-20 text-center lg:px-8">
-        <h2 className="text-3xl font-bold tracking-tight">
-          Ready to secure your account?
-        </h2>
-        <p className="mt-4 text-slate-600">
-          Get started with a more secure authentication experience.
-        </p>
-        <Link
-          href="/register"
-          className="mt-8 inline-block rounded-lg bg-blue-600 px-7 py-3.5 text-sm font-semibold text-white transition hover:bg-blue-700"
-        >
-          Create your account →
-        </Link>
+      <section className="relative overflow-hidden bg-blue-950">
+        <div className="absolute -right-24 -top-32 h-80 w-80 rounded-full bg-blue-800/30 blur-3xl" />
+        <div className="absolute -bottom-40 -left-20 h-80 w-80 rounded-full bg-amber-400/10 blur-3xl" />
+
+        <div className="relative mx-auto max-w-5xl px-6 py-24 text-center sm:py-28">
+          <p className="text-sm font-bold uppercase tracking-[0.2em] text-blue-200">
+            Take control of your security
+          </p>
+
+          <h2 className="mt-5 font-serif text-4xl font-bold leading-tight text-white sm:text-5xl">
+            Ready to secure your account?
+          </h2>
+
+          <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-blue-100/80">
+            Get started with a more secure authentication experience designed to
+            help protect your digital identity.
+          </p>
+
+          <Link
+            href="/register"
+            className="mt-10 inline-flex items-center justify-center rounded-xl bg-white px-8 py-4 text-base font-bold text-blue-950 shadow-lg transition-all hover:-translate-y-1 hover:bg-amber-50 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+          >
+            Create your account
+            <span className="ml-2 text-lg" aria-hidden="true">
+              →
+            </span>
+          </Link>
+        </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-slate-100 py-7">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-6 text-sm text-slate-500 sm:flex-row lg:px-8">
+      <footer className="border-t border-slate-200 bg-white py-8">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 text-sm text-slate-500 sm:flex-row lg:px-8">
+          <Link
+            href="/"
+            className="text-lg font-bold tracking-tight text-slate-800"
+          >
+            SecureGate
+          </Link>
+
           <p>© 2026 SecureGate. All rights reserved.</p>
-          <p>Designed with security in mind.</p>
+
+          <p className="font-medium">Designed with security in mind.</p>
         </div>
       </footer>
     </main>

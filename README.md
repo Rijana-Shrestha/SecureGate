@@ -1,36 +1,210 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SecureGate – Secure Authentication System
 
-## Getting Started
+SecureGate is a web-based secure authentication system developed as part of the Advanced Cyber Security coursework. It demonstrates the design and implementation of security-focused authentication mechanisms, including user registration, email verification, password management and mandatory multi-factor authentication (MFA).
 
-First, run the development server:
+The system applies established security principles to help protect user accounts against common authentication threats while providing a straightforward user experience.
+
+## 1. Key Features
+
+- **Secure User Registration:** Supports account registration with email verification and MFA setup.
+- **Password Strength Assessment:** Evaluates password strength and provides feedback during password creation.
+- **Password Security:** Enforces password validation rules, rejects common passwords and prevents reuse of previous passwords.
+- **Password Hashing:** Uses Argon2id to securely hash user passwords.
+- **Image CAPTCHA:** Uses an image-selection CAPTCHA to help protect registration against automated submissions.
+- **Email Verification:** Uses time-limited, six-digit one-time passwords (OTPs) delivered through email.
+- **Mandatory Multi-Factor Authentication:** Requires users to configure and verify authenticator-app-based TOTP authentication.
+- **Recovery Codes:** Generates recovery codes during MFA setup.
+- **Password Reset:** Provides a password-reset process with time-limited reset tokens.
+- **Session Security:** Uses cryptographically generated session tokens and secure token handling.
+- **Database Integration:** Uses Prisma ORM to interact with a PostgreSQL database.
+
+## 2. Technology Stack
+
+| Component                   | Technology                            |
+| --------------------------- | ------------------------------------- |
+| Frontend                    | Next.js, React, TypeScript            |
+| Backend                     | Next.js App Router and Route Handlers |
+| Database                    | PostgreSQL                            |
+| ORM                         | Prisma                                |
+| Password Hashing            | Argon2id                              |
+| Multi-Factor Authentication | TOTP                                  |
+| Email Delivery              | Resend                                |
+| Authentication and Tokens   | JOSE                                  |
+| CAPTCHA                     | Image-selection CAPTCHA               |
+| Deployment                  | Vercel                                |
+
+## 3. Prerequisites
+
+Before installing SecureGate, ensure that the following are available:
+
+- **Node.js:** A version compatible with the project dependencies.
+- **npm:** Node.js package manager.
+- **PostgreSQL:** A running PostgreSQL database.
+- **Git:** Required to clone the repository.
+
+## 4. Installation
+
+### Step 1: Clone the repository
+
+```bash
+git clone https://github.com/Rijana-Shrestha/SecureGate.git
+```
+
+### Step 2: Navigate to the project directory
+
+```bash
+cd SecureGate
+```
+
+### Step 3: Install dependencies
+
+```bash
+npm install
+```
+
+## 5. Environment Configuration
+
+SecureGate uses environment variables to configure database connectivity, email delivery and cryptographic security.
+
+### Step 1: Create the environment file
+
+Copy the example environment file:
+
+```bash
+cp .env.example .env
+```
+
+On Windows, you can also manually copy `.env.example` and rename the copy to `.env`.
+
+### Step 2: Configure the required environment variables
+
+Open `.env` and provide the appropriate values:
+
+| Variable              | Description                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------ |
+| `APP_URL`             | Base URL of the application. Use `http://localhost:3000` for local development.      |
+| `DATABASE_URL`        | PostgreSQL database connection string.                                               |
+| `DATABASE_URL_POOLED` | Pooled PostgreSQL connection string, where required by the deployment configuration. |
+| `RESEND_API_KEY`      | API key used by Resend for email delivery.                                           |
+| `EMAIL_OTP_SECRET`    | Secret used to generate HMAC-SHA256 hashes of email verification OTPs.               |
+| `MFA_ENCRYPTION_KEY`  | Base64-encoded encryption key used to protect stored MFA secrets.                    |
+| `NODE_ENV`            | Application environment, such as `development` or `production`.                      |
+
+### Step 3: Generate the security secrets
+
+SecureGate requires two independently generated cryptographic secrets. Generate them locally using Node.js.
+
+**Generate `EMAIL_OTP_SECRET`**
+
+Run:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+This generates a 64-character hexadecimal secret. Copy the generated value into `.env`:
+
+```env
+EMAIL_OTP_SECRET="your_generated_secret"
+```
+
+**Generate `MFA_ENCRYPTION_KEY`**
+
+Run:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+This generates a Base64-encoded 32-byte encryption key. Copy the generated value into `.env`:
+
+```env
+MFA_ENCRYPTION_KEY="your_generated_key"
+```
+
+### Important security considerations
+
+- Generate your own cryptographically secure secrets rather than reusing example values.
+- Never commit `.env`, `.env.local` or other files containing actual credentials to version control.
+- Keep production secrets separate from development secrets.
+- Protect and securely back up the `MFA_ENCRYPTION_KEY`. Existing encrypted MFA secrets depend on this key. Changing it without a secure key-rotation and data-re-encryption process can make existing MFA secrets unreadable.
+- Obtain the Resend API key from your Resend account.
+- Ensure the PostgreSQL connection strings point to an accessible database.
+
+## 6. Database Setup
+
+SecureGate uses PostgreSQL with Prisma ORM for database access and schema management.
+
+Ensure that PostgreSQL is running and that the database connection details in `.env` are correct.
+
+### Step 1: Generate Prisma Client
+
+```bash
+npx prisma generate
+```
+
+### Step 2: Apply database migrations
+
+```bash
+npx prisma migrate deploy
+```
+
+This applies the existing database migrations to the configured database.
+
+Ensure that the database is accessible before proceeding.
+
+## 7. Running the Application
+
+Start the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Once the server starts, open the following address in your browser:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+http://localhost:3000
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The application should now be accessible locally.
 
-## Learn More
+## 8. Production Build
 
-To learn more about Next.js, take a look at the following resources:
+To verify that the application can be built for production, run:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run build
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+After a successful build, the production server can be started using:
 
-## Deploy on Vercel
+```bash
+npm run start
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 9. Security Considerations
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+SecureGate incorporates several security mechanisms to strengthen authentication and protect sensitive information:
+
+- **Password Protection:** Passwords are hashed using Argon2id rather than stored in plaintext.
+- **Password Policy Enforcement:** Password validation, common-password rejection and password-history checks help reduce password-related risks.
+- **Email OTP Protection:** Verification codes are time-limited, and request limits help mitigate automated abuse.
+- **MFA Secret Protection:** Authenticator secrets are encrypted using AES-256-GCM.
+- **Multi-Factor Authentication:** Mandatory TOTP verification provides an additional authentication factor.
+- **CAPTCHA Protection:** Image-selection challenges help reduce automated registration attempts.
+- **Session Protection:** Cryptographically generated session tokens are handled securely.
+- **Environment Security:** Sensitive configuration values are stored in environment variables rather than hard-coded into application source files.
+
+These mechanisms demonstrate the application of defence-in-depth principles to authentication system design.
+
+## 10. Live Deployment
+
+SecureGate is deployed using Vercel.
+
+- **Live Application:** https://securegate.rijanashrestha.com.np/
+- **Source Code Repository:** https://github.com/Rijana-Shrestha/SecureGate
+
+## 11. Academic Context
+
+SecureGate was developed as part of the Advanced Cyber Security coursework. The project demonstrates the practical application of secure authentication principles, password security mechanisms, email verification, CAPTCHA protection, session management and mandatory multi-factor authentication in a modern web application.
+
+The implementation aims to illustrate how multiple complementary security controls can be integrated to improve the security and reliability of an authentication system.
