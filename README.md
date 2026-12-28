@@ -6,32 +6,33 @@ The system applies established security principles to help protect user accounts
 
 ## 1. Key Features
 
-- **Secure User Registration:** Supports account registration with email verification and MFA setup.
+- **Secure User Registration:** Supports account registration with email verification and mandatory MFA setup.
 - **Password Strength Assessment:** Evaluates password strength and provides feedback during password creation.
 - **Password Security:** Enforces password validation rules, rejects common passwords and prevents reuse of previous passwords.
-- **Password Hashing:** Uses Argon2id to securely hash user passwords.
+- **Password Hashing:** Uses Argon2id to securely hash user passwords rather than storing plaintext passwords.
 - **Image CAPTCHA:** Uses an image-selection CAPTCHA to help protect registration against automated submissions.
 - **Email Verification:** Uses time-limited, six-digit one-time passwords (OTPs) delivered through email.
 - **Mandatory Multi-Factor Authentication:** Requires users to configure and verify authenticator-app-based TOTP authentication.
-- **Recovery Codes:** Generates recovery codes during MFA setup.
-- **Password Reset:** Provides a password-reset process with time-limited reset tokens.
-- **Session Security:** Uses cryptographically generated session tokens and secure token handling.
+- **Recovery Codes:** Generates single-use recovery codes to support account recovery when an authenticator is unavailable.
+- **Password Reset:** Provides a password-reset process using time-limited, single-use reset tokens.
+- **Session Security:** Uses cryptographically generated opaque session tokens, with SHA-256 hashes stored in the database.
 - **Database Integration:** Uses Prisma ORM to interact with a PostgreSQL database.
 
 ## 2. Technology Stack
 
-| Component                   | Technology                            |
-| --------------------------- | ------------------------------------- |
-| Frontend                    | Next.js, React, TypeScript            |
-| Backend                     | Next.js App Router and Route Handlers |
-| Database                    | PostgreSQL                            |
-| ORM                         | Prisma                                |
-| Password Hashing            | Argon2id                              |
-| Multi-Factor Authentication | TOTP                                  |
-| Email Delivery              | Resend                                |
-| Authentication and Tokens   | JOSE                                  |
-| CAPTCHA                     | Image-selection CAPTCHA               |
-| Deployment                  | Vercel                                |
+| Component                    | Technology                            |
+| ---------------------------- | ------------------------------------- |
+| Frontend                     | Next.js, React, TypeScript            |
+| Backend                      | Next.js App Router and Route Handlers |
+| Database                     | PostgreSQL                            |
+| ORM                          | Prisma                                |
+| Password Hashing             | Argon2id                              |
+| Password Strength Assessment | zxcvbn                                |
+| Multi-Factor Authentication  | Time-based One-Time Password (TOTP)   |
+| Email Delivery               | Resend                                |
+| CAPTCHA                      | Image-selection CAPTCHA               |
+| Session Management           | Opaque database-backed sessions       |
+| Deployment                   | Vercel                                |
 
 ## 3. Prerequisites
 
@@ -122,7 +123,7 @@ This generates a Base64-encoded 32-byte encryption key. Copy the generated value
 MFA_ENCRYPTION_KEY="your_generated_key"
 ```
 
-### Important security considerations
+### Important Security Considerations
 
 - Generate your own cryptographically secure secrets rather than reusing example values.
 - Never commit `.env`, `.env.local` or other files containing actual credentials to version control.
@@ -183,18 +184,21 @@ npm run start
 
 ## 9. Security Considerations
 
-SecureGate incorporates several security mechanisms to strengthen authentication and protect sensitive information:
+SecureGate incorporates several complementary security mechanisms to strengthen authentication and protect sensitive information:
 
 - **Password Protection:** Passwords are hashed using Argon2id rather than stored in plaintext.
 - **Password Policy Enforcement:** Password validation, common-password rejection and password-history checks help reduce password-related risks.
+- **Password Strength Assessment:** The zxcvbn-based strength assessment provides feedback to help users choose stronger passwords.
 - **Email OTP Protection:** Verification codes are time-limited, and request limits help mitigate automated abuse.
 - **MFA Secret Protection:** Authenticator secrets are encrypted using AES-256-GCM.
-- **Multi-Factor Authentication:** Mandatory TOTP verification provides an additional authentication factor.
+- **Multi-Factor Authentication:** Password authentication combined with authenticator-app-based TOTP verification provides two distinct authentication factors.
+- **Recovery Code Protection:** Recovery codes are stored as hashes and designed for single use.
 - **CAPTCHA Protection:** Image-selection challenges help reduce automated registration attempts.
-- **Session Protection:** Cryptographically generated session tokens are handled securely.
+- **Session Protection:** Cryptographically random 32-byte session tokens are generated, while their SHA-256 hashes are stored in the database. Session cookies use HttpOnly and Secure attributes in production.
+- **Password Reset Protection:** Reset tokens are time-limited and stored as hashes rather than plaintext tokens.
 - **Environment Security:** Sensitive configuration values are stored in environment variables rather than hard-coded into application source files.
 
-These mechanisms demonstrate the application of defence-in-depth principles to authentication system design.
+Together, these controls demonstrate the application of defence-in-depth principles to authentication system design.
 
 ## 10. Live Deployment
 
