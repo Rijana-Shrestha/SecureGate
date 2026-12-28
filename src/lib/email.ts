@@ -12,17 +12,27 @@ export async function sendVerificationOTP(email: string, otp: string) {
     to: email,
     subject: "Your SecureGate email verification code",
     html: `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, sans-serif; font-size: 16px; line-height: 1.5; max-width: 600px; margin: auto; padding: 30px; color: #1a1a2e;">
-        <h1 style="color: #1b3664; font-size: 28px; line-height: 1.2;">Verify your email</h1>
-        <p>Thank you for registering with SecureGate.</p>
-        <p>Use this code to verify your email address:</p>
-        <div style="background: #f0f5fb; padding: 20px; text-align: center; border-radius: 8px; margin: 24px 0;">
-          <h1 style="color: #1b3664; font-size: 28px; line-height: 1.2; letter-spacing: 10px; margin: 0;">${otp}</h1>
-        </div>
-        <p>This code expires in <strong>5 minutes</strong>.</p>
-        <p>For your security, do not share this code with anyone.</p>
-        <p>Regards,<br />SecureGate Security Team</p>
-      </div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%;">
+        <tr>
+          <td align="center">
+            <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" align="center" style="width: 100%; max-width: 600px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, sans-serif; font-size: 16px; line-height: 1.5; color: #1a1a2e;">
+              <tr>
+                <td align="center" style="padding: 30px; text-align: center;">
+                  <h1 style="color: #1b3664; font-size: 28px; line-height: 1.2;">Verify your email</h1>
+                  <p>Thank you for registering with SecureGate.</p>
+                  <p>Use this code to verify your email address:</p>
+                  <div style="background: #f0f5fb; padding: 20px; text-align: center; border-radius: 8px; margin: 24px 0;">
+                    <h1 style="color: #1b3664; font-size: 28px; line-height: 1.2; letter-spacing: 10px; margin: 0;">${otp}</h1>
+                  </div>
+                  <p>This code expires in <strong>5 minutes</strong>.</p>
+                  <p>For your security, do not share this code with anyone.</p>
+                  <p>Regards,<br />SecureGate Security Team</p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
     `,
   });
 
@@ -40,30 +50,40 @@ export async function sendPasswordResetEmail(email: string, resetUrl: string) {
     to: email,
     subject: "Reset your SecureGate password",
     html: `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, sans-serif; font-size: 16px; line-height: 1.5; max-width: 600px; margin: auto; padding: 30px; color: #1a1a2e;">
-        <h1 style="color: #1b3664; font-size: 28px; line-height: 1.2;">Password Reset Request</h1>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%;">
+        <tr>
+          <td align="center">
+            <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" align="center" style="width: 100%; max-width: 600px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, sans-serif; font-size: 16px; line-height: 1.5; color: #1a1a2e;">
+              <tr>
+                <td align="center" style="padding: 30px; text-align: center;">
+                  <h1 style="color: #1b3664; font-size: 28px; line-height: 1.2;">Password Reset Request</h1>
 
-        <p>We received a request to reset your SecureGate password.</p>
+                  <p>We received a request to reset your SecureGate password.</p>
 
-        <p>Click the button below to choose a new password:</p>
+                  <p>Click the button below to choose a new password:</p>
 
-        <div style="text-align: center; margin: 30px 0;">
-          <a
-            href="${resetUrl}"
-            style="background: #1b3664; color: white; padding: 14px 28px; font-size: 16px; line-height: 20px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;"
-          >
-            Reset Password
-          </a>
-        </div>
+                  <div style="text-align: center; margin: 30px 0;">
+                    <a
+                      href="${resetUrl}"
+                      style="background: #1b3664; color: white; padding: 14px 28px; font-size: 16px; line-height: 20px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;"
+                    >
+                      Reset Password
+                    </a>
+                  </div>
 
-        <p>This link expires in <strong>15 minutes</strong>.</p>
+                  <p>This link expires in <strong>15 minutes</strong>.</p>
 
-        <p>If you did not request a password reset, you can safely ignore this email.</p>
+                  <p>If you did not request a password reset, you can safely ignore this email.</p>
 
-        <p>For your security, never share this link with anyone.</p>
+                  <p>For your security, never share this link with anyone.</p>
 
-        <p>Regards,<br />SecureGate Security Team</p>
-      </div>
+                  <p>Regards,<br />SecureGate Security Team</p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
     `,
   });
 
