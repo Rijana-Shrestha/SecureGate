@@ -47,7 +47,7 @@ export async function sendPasswordResetEmail(email: string, resetUrl: string) {
 
         <p>Click the button below to choose a new password:</p>
 
-        <div style="text-align: left; margin: 30px 0;">
+        <div style="text-align: center; margin: 30px 0;">
           <a
             href="${resetUrl}"
             style="background: #1b3664; color: white; padding: 14px 28px; font-size: 16px; line-height: 20px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;"
