@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+
+import { getSession } from "@/lib/security/session";
+import { getSessionToken } from "@/lib/security/cookies";
 
 const features = [
   {
@@ -24,7 +28,25 @@ const features = [
   },
 ];
 
-export default function Home() {
+export default async function Home() {
+  // Check whether the visitor already has a session.
+  const token = await getSessionToken();
+
+  if (token) {
+    const session = await getSession(token);
+
+    // Redirect only fully authenticated, active accounts.
+    if (
+      session &&
+      session.user.emailVerifiedAt &&
+      session.user.mfaEnabled &&
+      session.user.accountStatus === "ACTIVE" &&
+      session.mfaVerifiedAt
+    ) {
+      redirect("/dashboard");
+    }
+  }
+
   return (
     <main className="home min-h-screen bg-white font-sans text-slate-900">
       {/* Navigation */}

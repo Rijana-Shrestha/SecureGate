@@ -54,7 +54,12 @@ export async function createCaptchaChallenge() {
       // Random crop, brightness and quality so the bytes differ every challenge.
       const file = await sharp(original)
         .resize(220, 220, { fit: "cover" })
-        .extract({ left: randomInt(21), top: randomInt(21), width: 200, height: 200 })
+        .extract({
+          left: randomInt(21),
+          top: randomInt(21),
+          width: 200,
+          height: 200,
+        })
         .modulate({ brightness: 0.9 + randomInt(21) / 100 })
         .jpeg({ quality: 70 + randomInt(21) })
         .toBuffer();
@@ -141,7 +146,6 @@ export async function verifyCaptchaChallenge(
           attempts: { increment: 1 },
         },
       });
-
       return false;
     }
 
