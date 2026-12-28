@@ -28,6 +28,8 @@ const features = [
   },
 ];
 
+export const instant = false;
+
 export default async function Home() {
   // Check whether the visitor already has a session.
   const token = await getSessionToken();
