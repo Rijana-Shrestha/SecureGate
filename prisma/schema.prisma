@@ -16,7 +16,6 @@ model User {
   emailVerifiedAt   DateTime?
   mfaEnabled        Boolean   @default(false)
   accountStatus     String    @default("PENDING")
-  theme             String    @default("SYSTEM")
   timeZone          String?
   dateFormat        String    @default("DD MMM YYYY")
   timeFormat        String    @default("24H")

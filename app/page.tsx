@@ -52,7 +52,7 @@ export default async function Home() {
   return (
     <main className="min-h-screen bg-white text-slate-900">
       {/* Hero */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-blue-950 via-slate-950 to-indigo-950 text-white">
+      <div className="relative overflow-hidden bg-gradient-to-br from-[#071125] via-[#070f24] to-[#0b152e] text-white">
         <div
           aria-hidden="true"
           className="absolute -right-32 -top-40 h-[38rem] w-[38rem] rounded-full bg-blue-500/20 blur-3xl"
@@ -88,10 +88,10 @@ export default async function Home() {
         <section className="relative mx-auto flex max-w-7xl flex-col items-center gap-12 px-6 pb-20 pt-12 lg:flex-row lg:justify-between lg:gap-16 lg:pb-28 lg:pt-20">
           <div className="w-full lg:max-w-[42rem]">
             <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-3 py-1 text-sm">
-              <span className="h-2 w-2 rounded-full bg-green-400" /> Mandatory
-              multi-factor authentication
+              <span className="h-2 w-2 rounded-full bg-green-400" /> Security
+              focused authentication
             </p>
-            <h1 className="mt-6 text-3xl font-bold leading-[1.05] tracking-tight sm:text-xl">
+            <h1 className="mt-6 text-4xl font-bold leading-[1.05] tracking-tight sm:text-2xl">
               Your account,
               <span className="block text-[var(--gold)]">Locked properly.</span>
             </h1>
