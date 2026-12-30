@@ -91,8 +91,8 @@ export default async function Home() {
               <span className="h-2 w-2 rounded-full bg-green-400" /> Mandatory
               multi-factor authentication
             </p>
-            <h1 className="mt-6 text-5xl font-bold leading-[1.05] tracking-tight sm:text-7xl">
-              Your account.
+            <h1 className="mt-6 text-3xl font-bold leading-[1.05] tracking-tight sm:text-xl">
+              Your account,
               <span className="block text-[var(--gold)]">Locked properly.</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-8 text-blue-100">
@@ -241,7 +241,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <footer className="border-t border-slate-200 py- text-center text-sm text-slate-500">
+      <footer className="border-t border-slate-200 py-2 text-center text-sm text-slate-500">
         © 2026 SecureGate. Designed with security in mind.
       </footer>
     </main>

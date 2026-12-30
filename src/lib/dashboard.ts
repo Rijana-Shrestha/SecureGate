@@ -14,16 +14,52 @@ export const requireUser = cache(async () => {
   return session;
 });
 
+export async function getDetectedTimeZone() {
+  const headerTimeZone = (await headers()).get("x-vercel-ip-timezone")?.trim();
+  return headerTimeZone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
 export async function dateFormatter() {
-  const timeZone =
-    (await headers()).get("x-vercel-ip-timezone") ??
-    Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return (date: Date, withTime = true) =>
-    new Intl.DateTimeFormat("en-GB", {
+  const [{ user }, detectedTimeZone] = await Promise.all([
+    requireUser(),
+    getDetectedTimeZone(),
+  ]);
+  const timeZone = user.timeZone || detectedTimeZone;
+  const dateFormatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    day: "2-digit",
+    month: user.dateFormat === "DD MMM YYYY" ? "short" : "2-digit",
+    year: "numeric",
+  });
+  const timeFormatter = new Intl.DateTimeFormat(
+    user.timeFormat === "12H" ? "en-US" : "en-GB",
+    {
       timeZone,
-      dateStyle: "medium",
-      ...(withTime && { timeStyle: "short" }),
-    }).format(date);
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: user.timeFormat === "12H" ? "h12" : "h23",
+    },
+  );
+
+  return (date: Date, withTime = true) => {
+    const parts = dateFormatter.formatToParts(date);
+    const value = (type: Intl.DateTimeFormatPartTypes) =>
+      parts.find((part) => part.type === type)?.value ?? "";
+    const day = value("day");
+    const month = value("month");
+    const year = value("year");
+    const dateText =
+      user.dateFormat === "YYYY-MM-DD"
+        ? `${year}-${month}-${day}`
+        : user.dateFormat === "MM/DD/YYYY"
+          ? `${month}/${day}/${year}`
+          : user.dateFormat === "DD/MM/YYYY"
+            ? `${day}/${month}/${year}`
+            : `${day} ${month} ${year}`;
+
+    if (!withTime) return dateText;
+    return `${dateText}, ${timeFormatter.format(date)}`;
+  };
 }
 
 export function describeDevice(userAgent?: string | null) {
