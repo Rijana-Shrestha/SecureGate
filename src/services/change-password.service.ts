@@ -3,6 +3,7 @@ import { audit } from "@/lib/security/audit";
 import { containsIdentity } from "@/lib/security/password-strength";
 
 import { prisma } from "@/lib/prisma";
+import { consumeRateLimit, resetRateLimit } from "@/lib/security/login-rate-limit";
 import { getSession } from "@/lib/security/session";
 import {
   hashPassword,
@@ -50,21 +51,23 @@ export async function changePassword(
 
   const userId = session.userId;
 
-  // Get the current password hash.
+  // Stop someone with a borrowed session from guessing the current password.
+  if (!(await consumeRateLimit("change-password", userId)).allowed) {
+    throw new ChangePasswordError("Too many attempts. Please try again in 15 minutes.");
+  }
+
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { passwordHash: true },
+    select: { passwordHash: true, username: true, email: true },
   });
 
   if (!user) {
     throw new ChangePasswordError("User account not found.");
   }
 
-  const owner = await prisma.user.findUnique({ where: { id: userId }, select: { username: true, email: true } });
-  if (owner && containsIdentity(newPassword, [owner.username, owner.email])) {
+  if (containsIdentity(newPassword, [user.username, user.email])) {
     throw new ChangePasswordError("Password must not contain your username or email.");
   }
-
 
   // Verify the current password.
   const currentPasswordIsValid = await verifyPassword(
@@ -75,6 +78,8 @@ export async function changePassword(
   if (!currentPasswordIsValid) {
     throw new ChangePasswordError("Your current password is incorrect.");
   }
+
+  await resetRateLimit("change-password", userId);
 
   // Prevent reuse of the current or five previous passwords.
   const passwordReused = await isPasswordReused(userId, newPassword);
@@ -109,7 +114,7 @@ export async function changePassword(
       );
     }
 
-      await savePreviousPassword(userId, user.passwordHash, tx);
+    await savePreviousPassword(userId, user.passwordHash, tx);
 
     // Update the password and its change timestamp.
     const updatedUser = await tx.user.updateMany({

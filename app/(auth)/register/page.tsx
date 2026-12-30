@@ -4,59 +4,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import ImageCaptcha from "@/components/captcha/ImageCaptcha";
-import {
-  evaluatePasswordStrength,
-  getPasswordStrengthColors,
-  passwordRules,
-} from "@/lib/security/password-strength";
+import NewPasswordFields, {
+  meetsPasswordRules,
+} from "@/components/NewPasswordFields";
 
 type RegistrationResponse = {
   message?: string;
   error?: string;
   emailSent?: boolean;
-  user?: {
-    username: string;
+  pendingRegistration?: {
     email: string;
-    accountStatus: string;
   };
   details?: Record<string, string[]>;
 };
-
-function EyeIcon({ visible }: { visible: boolean }) {
-  return !visible ? (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-5 w-5"
-      aria-hidden="true"
-    >
-      <path d="M3 3l18 18" />
-      <path d="M10.6 10.6a2 2 0 002.8 2.8" />
-      <path d="M9.9 5.2A10.8 10.8 0 0112 5c5 0 8.3 4.2 9.5 7-.5 1.2-1.4 2.5-2.6 3.6" />
-      <path d="M6.2 6.2C4.3 7.4 3 9.3 2.5 12c1.2 2.8 4.5 7 9.5 7 1 0 2-.2 2.9-.5" />
-    </svg>
-  ) : (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-5 w-5"
-      aria-hidden="true"
-    >
-      <path d="M2.5 12s3.3-7 9.5-7 9.5 7 9.5 7-3.3 7-9.5 7-9.5-7-9.5-7z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-}
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -65,9 +25,6 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [captchaSelection, setCaptchaSelection] = useState<{
     token: string;
@@ -78,40 +35,12 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const strength = evaluatePasswordStrength(password, [username, email]);
-  const strengthColors = getPasswordStrengthColors(strength.score);
-
-  const requirements = passwordRules.map((rule) => ({
-    label: rule.label,
-    passed: rule.test(password),
-  }));
-
-  const passwordMeetsRequirements = requirements.every(
-    (requirement) => requirement.passed,
-  );
-
-  const passwordsMatch =
-    confirmPassword.length > 0 && password === confirmPassword;
-
-  const passwordsDoNotMatch =
-    confirmPassword.length > 0 && password !== confirmPassword;
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
 
-    if (!passwordMeetsRequirements) {
+    if (!meetsPasswordRules(password, [username, email])) {
       setError("Please meet all password requirements.");
-      return;
-    }
-
-    if (password.trim().length === 0) {
-      setError("Password cannot contain only spaces.");
-      return;
-    }
-
-    if (password.length > 128) {
-      setError("Password cannot exceed 128 characters.");
       return;
     }
 
@@ -159,7 +88,7 @@ export default function RegisterPage() {
         return;
       }
 
-      const verificationEmail = result.user?.email || email;
+      const verificationEmail = result.pendingRegistration?.email || email;
 
       setPassword("");
       setConfirmPassword("");
@@ -324,160 +253,15 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {/* Password and confirm password */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              {/* Password */}
-              <div>
-                <label
-                  htmlFor="password"
-                  className="mb-1.5 block text-sm font-semibold text-slate-700"
-                >
-                  Password
-                </label>
-
-                <div className="relative">
-                  <input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="new-password"
-                    required
-                    minLength={12}
-                    maxLength={128}
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    placeholder="Create password"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2.5 pr-11 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((current) => !current)}
-                    aria-label={
-                      showPassword ? "Hide password" : "Show password"
-                    }
-                    aria-pressed={showPassword}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded text-slate-500 transition hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
-                  >
-                    <EyeIcon visible={showPassword} />
-                  </button>
-                </div>
-
-                {/* Password strength */}
-                {password.length > 0 && (
-                  <div className="mt-2.5 space-y-2">
-                    <div className="flex justify-between text-xs">
-                      <span className="text-slate-500">Password strength</span>
-                      <span className={`font-semibold ${strengthColors.text}`}>
-                        {strength.label}
-                      </span>
-                    </div>
-
-                    <div className="flex gap-1">
-                      {[1, 2, 3, 4, 5].map((level) => (
-                        <div
-                          key={level}
-                          className={`h-1.5 flex-1 rounded-full transition-colors ${
-                            strength.score >= level
-                              ? strengthColors.bar
-                              : "bg-slate-200"
-                          }`}
-                        />
-                      ))}
-                    </div>
-
-                    {/* Two-column requirements */}
-                    <div className="grid grid-flow-col grid-rows-3 grid-cols-2 gap-x-2 gap-y-1.5 pt-1">
-                      {requirements.map((requirement) => (
-                        <p
-                          key={requirement.label}
-                          className={`flex items-start gap-1.5 text-xs ${
-                            requirement.passed
-                              ? "text-green-700"
-                              : "text-slate-500"
-                          }`}
-                        >
-                          <span className="shrink-0">
-                            {requirement.passed ? "✓" : "○"}
-                          </span>
-                          <span>{requirement.label}</span>
-                        </p>
-                      ))}
-                    </div>
-
-                    {passwordMeetsRequirements && strength.score < 5 && (
-                      <p className="text-xs text-red-600">
-                        {strength.feedback.join(" ")}
-                      </p>
-                    )}
-
-                    {strength.score === 5 && (
-                      <p className="text-xs text-green-700">
-                        All password requirements are satisfied.
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Confirm password */}
-              <div>
-                <label
-                  htmlFor="confirmPassword"
-                  className="mb-1.5 block text-sm font-semibold text-slate-700"
-                >
-                  Confirm password
-                </label>
-
-                <div className="relative">
-                  <input
-                    id="confirmPassword"
-                    type={showConfirmPassword ? "text" : "password"}
-                    autoComplete="new-password"
-                    required
-                    maxLength={128}
-                    value={confirmPassword}
-                    onChange={(event) => setConfirmPassword(event.target.value)}
-                    placeholder="Confirm password"
-                    aria-invalid={passwordsDoNotMatch}
-                    className={`w-full rounded-lg border px-3 py-2.5 pr-11 text-sm outline-none focus:ring-2 ${
-                      passwordsDoNotMatch
-                        ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-                        : passwordsMatch
-                          ? "border-green-400 focus:border-green-500 focus:ring-green-100"
-                          : "border-slate-300 focus:border-blue-500 focus:ring-blue-100"
-                    }`}
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setShowConfirmPassword((current) => !current)
-                    }
-                    aria-label={
-                      showConfirmPassword
-                        ? "Hide confirm password"
-                        : "Show confirm password"
-                    }
-                    aria-pressed={showConfirmPassword}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded text-slate-500 transition hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
-                  >
-                    <EyeIcon visible={showConfirmPassword} />
-                  </button>
-                </div>
-
-                {passwordsMatch && (
-                  <p className="mt-2 text-xs font-medium text-green-700">
-                    ✓ Passwords match.
-                  </p>
-                )}
-
-                {passwordsDoNotMatch && (
-                  <p className="mt-2 text-xs font-medium text-red-600">
-                    ✕ Passwords do not match.
-                  </p>
-                )}
-              </div>
-            </div>
+            <NewPasswordFields
+              password={password}
+              confirm={confirmPassword}
+              onPassword={setPassword}
+              onConfirm={setConfirmPassword}
+              identity={[username, email]}
+              disabled={isSubmitting}
+              className="grid items-start gap-3 sm:grid-cols-2"
+            />
 
             {/* Image CAPTCHA */}
             <div className="border-t border-slate-200 pt-3">
@@ -512,8 +296,8 @@ export default function RegisterPage() {
               type="submit"
               disabled={
                 isSubmitting ||
-                !passwordMeetsRequirements ||
-                !passwordsMatch ||
+                !meetsPasswordRules(password, [username, email]) ||
+                password !== confirmPassword ||
                 !captchaSelection
               }
               className="w-full rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"

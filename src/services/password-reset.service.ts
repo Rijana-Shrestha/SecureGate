@@ -191,15 +191,15 @@ export async function resetPassword(
     },
   });
 
-  const owner = resetRequest?.user ?? resetRequest?.pendingRegistration;
-  if (owner && containsIdentity(newPassword, [owner.username, owner.email])) {
-    throw new PasswordResetError("Password must not contain your username or email.");
-  }
-
   const now = new Date();
 
   if (!resetRequest || resetRequest.usedAt || resetRequest.expiresAt <= now) {
     throw new PasswordResetError("Invalid or expired password reset link.");
+  }
+
+  const owner = resetRequest?.user ?? resetRequest?.pendingRegistration;
+  if (owner && containsIdentity(newPassword, [owner.username, owner.email])) {
+    throw new PasswordResetError("Password must not contain your username or email.");
   }
 
   // Ensure exactly one account owns the reset request.

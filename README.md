@@ -16,6 +16,9 @@ The system applies established security principles to help protect user accounts
 - **Recovery Codes:** Generates single-use recovery codes to support account recovery when an authenticator is unavailable.
 - **Password Reset:** Provides a password-reset process using time-limited, single-use reset tokens.
 - **Session Security:** Uses cryptographically generated opaque session tokens, with SHA-256 hashes stored in the database.
+- **Strong Password Suggestions:** Generates random passwords in the browser with the Web Crypto API at registration, password change and reset.
+- **Security Dashboard:** Security score, activity charts, login history, audit logs, active-session revocation, authenticator replacement, recovery-code management and username changes.
+- **Security Alerts:** Emails the account owner about new-device sign-ins and sensitive changes.
 - **Database Integration:** Uses Prisma ORM to interact with a PostgreSQL database.
 
 ## 2. Technology Stack
@@ -199,6 +202,12 @@ SecureGate incorporates several complementary security mechanisms to strengthen 
 - **Environment Security:** Sensitive configuration values are stored in environment variables rather than hard-coded into application source files.
 
 Together, these controls demonstrate the application of defence-in-depth principles to authentication system design.
+
+### Password expiry
+
+SecureGate deliberately does not force periodic password changes. NIST SP 800-63B-4 states that verifiers shall not require periodic changes, but shall force a change when there is evidence of compromise. Frequency of change is instead handled by showing the password's age, alerting on suspicious activity, offering reset and change at any time, and blocking reuse of the current and five previous passwords.
+
+Reference: NIST (2025) _Digital Identity Guidelines: Authentication and Authenticator Management_ (SP 800-63B-4). Available at: https://pages.nist.gov/800-63-4/sp800-63b.html
 
 ## 10. Live Deployment
 

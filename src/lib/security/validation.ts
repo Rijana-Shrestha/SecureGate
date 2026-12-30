@@ -11,6 +11,10 @@ export const usernameSchema = z
   .regex(
     /^[a-zA-Z0-9_]+$/,
     "Username can only contain letters, numbers and underscores.",
+  )
+  .refine(
+    (name) => !["admin", "administrator", "root", "system", "support", "securegate"].includes(name.toLowerCase()),
+    "This username is reserved.",
   );
 
 // Email validation and normalisation

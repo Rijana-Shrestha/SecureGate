@@ -121,3 +121,32 @@ export function getPasswordStrengthColors(score: number) {
     text: "text-green-600",
   };
 }
+
+// Random password from the browser's cryptographic generator. Look-alike characters are left out.
+const CHARSETS = [
+  "ABCDEFGHJKLMNPQRSTUVWXYZ",
+  "abcdefghijkmnpqrstuvwxyz",
+  "23456789",
+  "!@#$%^&*-_=+?",
+];
+
+function randomIndex(max: number) {
+  const limit = 2 ** 32 - (2 ** 32 % max); // rejection sampling avoids modulo bias
+  const buffer = new Uint32Array(1);
+  do crypto.getRandomValues(buffer);
+  while (buffer[0] >= limit);
+  return buffer[0] % max;
+}
+
+export function generateStrongPassword(inputs: string[] = [], length = 18) {
+  const all = CHARSETS.join("");
+  for (;;) {
+    const password = Array.from({ length }, () => all[randomIndex(all.length)]).join("");
+    if (
+      passwordRules.every((rule) => rule.test(password)) &&
+      !containsIdentity(password, inputs)
+    ) {
+      return password;
+    }
+  }
+}

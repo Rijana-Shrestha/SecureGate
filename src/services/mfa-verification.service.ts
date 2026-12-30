@@ -2,7 +2,9 @@ import "server-only";
 
 import { createHash, randomBytes } from "node:crypto";
 
+import { audit, clientIp } from "@/lib/security/audit";
 import { consumeRateLimit } from "@/lib/security/login-rate-limit";
+import { createRecoveryCodes } from "@/lib/security/recovery-codes";
 import { prisma } from "@/lib/prisma";
 import { decryptSecret } from "@/lib/security/encryption";
 import { verifyMFACodeWithStep } from "@/lib/security/mfa";
@@ -69,11 +71,6 @@ export async function confirmMFASetup(
     );
   }
 
-  // Generate ten unpredictable recovery codes.
-  const recoveryCodes = Array.from({ length: 10 }, () =>
-    randomBytes(8).toString("hex").toUpperCase().match(/.{4}/g)!.join("-"),
-  );
-
   // Generate a new authenticated session token.
   const sessionToken = randomBytes(32).toString("hex");
 
@@ -87,7 +84,9 @@ export async function confirmMFASetup(
     now.getTime() + SESSION_DURATION_DAYS * 24 * 60 * 60 * 1000,
   );
 
-  await prisma.$transaction(async (tx) => {
+  let recoveryCodes: string[] = [];
+
+  const userId = await prisma.$transaction(async (tx) => {
     // Atomically claim the pending registration and prevent
     // the same setup code from being used more than once.
     const registrationUpdate = await tx.pendingRegistration.updateMany({
@@ -136,14 +135,9 @@ export async function confirmMFASetup(
     });
 
     // Store only hashes of the recovery codes.
-    await tx.recoveryCode.createMany({
-      data: recoveryCodes.map((code) => ({
-        userId: user.id,
-        codeHash: createHash("sha256")
-          .update(code.replace(/-/g, ""))
-          .digest("hex"),
-      })),
-    });
+    const recovery = createRecoveryCodes(user.id);
+    recoveryCodes = recovery.codes;
+    await tx.recoveryCode.createMany({ data: recovery.rows });
 
     // Create the fully authenticated session.
     await tx.session.create({
@@ -152,6 +146,7 @@ export async function confirmMFASetup(
         tokenHash: sessionTokenHash,
         expiresAt,
         userAgent,
+        ipAddress: await clientIp(),
         mfaVerifiedAt: now,
       },
     });
@@ -162,7 +157,12 @@ export async function confirmMFASetup(
         id: pendingRegistration.id,
       },
     });
+
+    return user.id;
   });
+
+  await audit("ACCOUNT_CREATED", userId);
+  await audit("LOGIN_SUCCESS", userId, { method: "Password + MFA during account setup" });
 
   return {
     confirmed: true,

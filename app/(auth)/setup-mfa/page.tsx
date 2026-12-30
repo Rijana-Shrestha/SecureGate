@@ -38,6 +38,7 @@ export default function SetupMFAPage() {
 
   // Automatically generate the QR code when the page opens.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off fetch on mount
     generateQRCode();
   }, []);
 
@@ -94,8 +95,8 @@ export default function SetupMFAPage() {
         </h1>
 
         <p className="mb-6 text-sm text-slate-600">
-          Protect your SecureGate account by connecting an authenticator app. MFA
-          setup is required before accessing your dashboard.
+          Protect your SecureGate account by connecting an authenticator app.
+          MFA setup is required before accessing your dashboard.
         </p>
 
         {!success && (

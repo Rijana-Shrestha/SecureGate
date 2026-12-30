@@ -74,3 +74,19 @@ export async function sendPasswordResetEmail(email: string, resetUrl: string) {
 
   return data;
 }
+
+export async function sendSecurityAlert(email: string, event: string) {
+  const { error } = await resend.emails.send({
+    from: FROM_EMAIL,
+    to: email,
+    subject: `SecureGate security alert: ${event}`,
+    html: `
+      <div style="font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 600px; margin: auto; padding: 30px; color: #1a1a2e;">
+        <h1 style="color: #1b3664; font-size: 24px;">${event}</h1>
+        <p>This happened on your SecureGate account on ${new Date().toUTCString()}.</p>
+        <p>If this was not you, reset your password and review your active sessions immediately.</p>
+      </div>
+    `,
+  });
+  if (error) console.error("Security alert email error:", error);
+}

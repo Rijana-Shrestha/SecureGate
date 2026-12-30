@@ -37,7 +37,7 @@ function VerifyEmailForm() {
   const emailFromUrl = searchParams.get("email") || "";
   const emailSentFromUrl = searchParams.get("emailSent");
 
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(emailFromUrl);
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -47,10 +47,6 @@ function VerifyEmailForm() {
   const [resendError, setResendError] = useState("");
   const [isResending, setIsResending] = useState(false);
   const [retryAfter, setRetryAfter] = useState(0);
-
-  useEffect(() => {
-    setEmail(emailFromUrl);
-  }, [emailFromUrl]);
 
   useEffect(() => {
     if (retryAfter <= 0) return;

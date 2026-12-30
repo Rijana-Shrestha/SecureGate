@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 
 import { getSessionToken, clearSessionCookie } from "@/lib/security/cookies";
-import { revokeSession } from "@/lib/security/session";
+import { getSession, revokeSession } from "@/lib/security/session";
+import { audit } from "@/lib/security/audit";
 
 export async function POST() {
   try {
@@ -9,6 +10,8 @@ export async function POST() {
 
     // Revoke the current session in the database.
     if (token) {
+      const session = await getSession(token);
+      if (session?.mfaVerifiedAt) await audit("LOGOUT", session.userId);
       await revokeSession(token);
     }
 

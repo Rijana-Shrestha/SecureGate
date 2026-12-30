@@ -1,7 +1,5 @@
 import argon2 from "argon2";
 import { z } from "zod";
-import { zxcvbn } from "@zxcvbn-ts/core";
-import { isCommonPassword } from "./common-passwords";
 import { passwordRules } from "./password-strength";
 
 export const passwordSchema = z
@@ -13,15 +11,7 @@ export const passwordSchema = z
         ctx.addIssue({ code: "custom", message: rule.message });
       }
     }
-  })
-  .refine(
-    (password) => !isCommonPassword(password),
-    "This password is too common. Please choose a stronger password.",
-  )
-  .refine(
-    (password) => zxcvbn(password.slice(0, 128)).score >= 4,
-    "This password is easy to guess. Try several unrelated words.",
-  );
+  });
 
 export async function hashPassword(password: string): Promise<string> {
   return argon2.hash(password, {

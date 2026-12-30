@@ -1,7 +1,10 @@
 import "server-only";
 
 import { createHash, randomBytes } from "crypto";
+import { connection } from "next/server";
 import { prisma } from "../prisma";
+import { clientIp } from "./audit";
+import { getSessionToken } from "./cookies";
 
 const SESSION_DURATION_DAYS = 7;
 
@@ -28,6 +31,7 @@ export async function createSession(
       tokenHash,
       expiresAt,
       userAgent,
+      ipAddress: await clientIp(),
     },
   });
 
@@ -82,26 +86,14 @@ export async function revokeSession(token: string) {
   });
 }
 
-export async function revokeAllUserSessions(userId: string) {
-  await prisma.session.updateMany({
-    where: {
-      userId,
-      revokedAt: null,
-    },
-    data: {
-      revokedAt: new Date(),
-    },
-  });
-}
-
-export async function isMFAVerifiedSession(token: string): Promise<boolean> {
-  const session = await getSession(token);
-
-  if (!session) return false;
-
-  return (
-    session.user.emailVerifiedAt !== null &&
+// The signed-in, MFA-verified session of this request, or null.
+export async function getActiveSession() {
+  await connection(); // request-time only: never run these queries while prerendering
+  const session = await getSession((await getSessionToken()) ?? "");
+  return session?.mfaVerifiedAt &&
+    session.user.emailVerifiedAt &&
     session.user.mfaEnabled &&
-    session.mfaVerifiedAt !== null
-  );
+    session.user.accountStatus === "ACTIVE"
+    ? session
+    : null;
 }

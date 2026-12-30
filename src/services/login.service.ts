@@ -33,6 +33,11 @@ export async function verifyLoginCredentials(
   );
 
   if (!rateLimit.allowed) {
+    const owner = await prisma.user.findFirst({
+      where: { OR: [{ email: normalizedIdentifier }, { username: trimmedIdentifier }] },
+      select: { id: true },
+    });
+    await audit("LOGIN_BLOCKED", owner?.id);
     throw new LoginError(
       "Too many unsuccessful login attempts.",
       rateLimit.retryAfterSeconds,
@@ -60,7 +65,7 @@ export async function verifyLoginCredentials(
     const passwordIsValid = await verifyPassword(user.passwordHash, password);
 
     if (!passwordIsValid) {
-      await audit("LOGIN_FAILED");
+      await audit("LOGIN_FAILED", user.id);
       throw new LoginError(
         getFailedLoginMessage(rateLimit.remainingAttempts),
         rateLimit.retryAfterSeconds,

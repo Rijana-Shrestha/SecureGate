@@ -48,11 +48,3 @@ export async function verifyMFACodeWithStep(
     timeStep,
   };
 }
-
-export async function verifyMFACode(
-  secret: string,
-  token: string,
-): Promise<boolean> {
-  const result = await verifyMFACodeWithStep(secret, token);
-  return result.valid;
-}

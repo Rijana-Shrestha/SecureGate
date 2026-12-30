@@ -54,7 +54,7 @@ export async function registerUser(
   // 3. Check whether the username or email belongs to an existing user.
   const existingUser = await prisma.user.findFirst({
     where: {
-      OR: [{ username: input.username }, { email: input.email }],
+      OR: [{ username: { equals: input.username, mode: "insensitive" } }, { email: input.email }],
     },
     select: { id: true },
   });
@@ -66,7 +66,7 @@ export async function registerUser(
   // 4. Check unfinished registrations too.
   const existingPending = await prisma.pendingRegistration.findFirst({
     where: {
-      OR: [{ username: input.username }, { email: input.email }],
+      OR: [{ username: { equals: input.username, mode: "insensitive" } }, { email: input.email }],
     },
     select: { id: true },
   });

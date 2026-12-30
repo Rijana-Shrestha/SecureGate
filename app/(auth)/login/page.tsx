@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import PasswordInput from "@/components/PasswordInput";
 
 type LoginResponse = {
   error?: string;
@@ -27,44 +28,6 @@ function formatRemainingTime(totalSeconds: number): string {
   return parts.join(" and ");
 }
 
-function EyeIcon({ visible }: { visible: boolean }) {
-  return visible ? (
-    // Open eye: password is visible
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-5 w-5"
-      aria-hidden="true"
-    >
-      <path d="M2.5 12s3.3-7 9.5-7 9.5 7 9.5 7-3.3 7-9.5 7-9.5-7-9.5-7z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  ) : (
-    // Crossed-out eye: password is hidden
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-5 w-5"
-      aria-hidden="true"
-    >
-      <path d="M3 3l18 18" />
-      <path d="M10.6 10.6a2 2 0 002.8 2.8" />
-      <path d="M9.9 5.2A10.8 10.8 0 0112 5c5 0 8.3 4.2 9.5 7-.5 1.2-1.4 2.5-2.6 3.6" />
-      <path d="M6.2 6.2C4.3 7.4 3 9.3 2.5 12c1.2 2.8 4.5 7 9.5 7 1 0 2-.2 2.9-.5" />
-    </svg>
-  );
-}
-
 export default function LoginPage() {
   const router = useRouter();
 
@@ -73,7 +36,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [useRecovery, setUseRecovery] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [retryAfterSeconds, setRetryAfterSeconds] = useState<number | null>(
@@ -245,47 +207,21 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label
-                htmlFor="password"
-                className="mb-2 block text-sm font-medium text-slate-700"
-              >
-                Password
-              </label>
-
-              <div className="relative">
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(event) => {
-                    setPassword(event.target.value);
-                    setError("");
-                  }}
-                  placeholder="Enter your password"
-                  required
-                  autoComplete="current-password"
-                  aria-invalid={
-                    !!error ||
-                    (retryAfterSeconds !== null && retryAfterSeconds > 0)
-                  }
-                  aria-describedby={
-                    hasLoginNotice ? "password-error" : undefined
-                  }
-                  className={`w-full rounded-lg border px-4 py-3 pr-20 outline-none focus:border-blue-600 ${
-                    error ? "border-red-500" : "border-slate-300"
-                  }`}
-                />
-
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((current) => !current)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  aria-pressed={showPassword}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded text-slate-500 transition hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
-                >
-                  <EyeIcon visible={showPassword} />
-                </button>
-              </div>
+              <PasswordInput
+                id="password"
+                label="Password"
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  setError("");
+                }}
+                placeholder="Enter your password"
+                required
+                autoComplete="current-password"
+                aria-invalid={!!error || (retryAfterSeconds ?? 0) > 0}
+                aria-describedby={hasLoginNotice ? "password-error" : undefined}
+                className={error ? "border-red-500" : ""}
+              />
 
               {hasLoginNotice && (
                 <p
@@ -405,7 +341,7 @@ export default function LoginPage() {
 
         {step === "password" && (
           <p className="mt-6 text-center text-sm text-slate-600">
-            Don't have an account?{" "}
+            Don&apos;t have an account?{" "}
             <Link
               href="/register"
               className="font-semibold text-blue-700 hover:underline"
