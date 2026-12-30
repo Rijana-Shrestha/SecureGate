@@ -92,8 +92,10 @@ export default async function Home() {
               focused authentication
             </p>
             <h1 className="mt-6 text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
-              Stronger accounts.
-              <span className="block text-[var(--gold)]">Safer sign-ins.</span>
+              Protecting access.
+              <span className="block text-[var(--gold)]">
+                Securing identities.
+              </span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-8 text-blue-100">
               SecureGate combines strong passwords, human verification and
