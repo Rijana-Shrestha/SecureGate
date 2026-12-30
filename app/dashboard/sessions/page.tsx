@@ -6,7 +6,7 @@ import { Badge, Card, PageHeader } from "../ui";
 
 export default function Sessions() {
   return (
-    <Suspense fallback={<p role="status" className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading active sessions…</p>}>
+    <Suspense fallback={null}>
       <SessionsContent />
     </Suspense>
   );

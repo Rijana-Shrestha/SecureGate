@@ -7,7 +7,6 @@ const SECTIONS = {
   "Main menu": [
     ["", "Overview", "▦"],
     ["/logins", "Login History", "↪"],
-    ["/security", "Account Protection", "✦"],
     ["/mfa", "MFA & Authenticator", "⚿"],
     ["/recovery", "Recovery Codes", "⟲"],
     ["/sessions", "Active Sessions", "▣"],

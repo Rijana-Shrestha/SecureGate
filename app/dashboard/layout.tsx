@@ -12,11 +12,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <Suspense
-      fallback={
-        <p className="p-10 text-sm text-slate-500">Loading your dashboard…</p>
-      }
-    >
+    <Suspense fallback={null}>
       <Shell>{children}</Shell>
     </Suspense>
   );

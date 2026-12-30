@@ -3,9 +3,9 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import {
   dateFormatter,
+  dashboardReport,
   describeDevice,
   requireUser,
-  securityReport,
 } from "@/lib/dashboard";
 import { EVENTS, FAILED_EVENTS } from "@/lib/security/events";
 import { Badge, Card, EventTable } from "./ui";
@@ -76,16 +76,7 @@ const tally = (values: string[]) =>
 
 export default function Overview({ searchParams }: PageProps<"/dashboard">) {
   return (
-    <Suspense
-      fallback={
-        <p
-          role="status"
-          className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500"
-        >
-          Loading your account overview…
-        </p>
-      }
-    >
+    <Suspense fallback={null}>
       <OverviewContent searchParams={searchParams} />
     </Suspense>
   );
@@ -101,7 +92,7 @@ async function OverviewContent({
   const now = new Date().getTime();
 
   const [report, events, format] = await Promise.all([
-    securityReport(userId),
+    dashboardReport(userId),
     prisma.auditLog.findMany({
       where: { userId, createdAt: { gt: new Date(now - days * DAY_MS) } },
       select: { eventType: true, createdAt: true, details: true },
@@ -166,8 +157,6 @@ async function OverviewContent({
       tone: "neutral",
     },
   ] as const;
-
-  const advice = report.checks.filter((c) => !c.passed);
 
   return (
     <>
@@ -236,32 +225,6 @@ async function OverviewContent({
           </Link>
         ))}
       </div>
-
-      <Card title="Security recommendations" className="mt-4">
-        {advice.length === 0 ? (
-          <p className="text-sm font-medium text-green-700">
-            ✓ All security checks passed.
-          </p>
-        ) : (
-          <ul className="space-y-2 text-sm">
-            {advice.map((c) => (
-              <li
-                key={c.name}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 p-3"
-              >
-                <span>
-                  <strong>{c.name}:</strong> {c.detail}
-                </span>
-                {c.fix && (
-                  <Link href={c.fix} className="font-semibold text-blue-700">
-                    Review →
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
 
       <div className="mt-8 mb-3 flex justify-end gap-2 text-sm">
         {[7, 30, 90].map((d) => (

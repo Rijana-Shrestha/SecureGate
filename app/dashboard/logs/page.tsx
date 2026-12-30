@@ -4,7 +4,7 @@ import { Card, EventTable, PageHeader, pageNumber } from "../ui";
 
 export default function AuditLogs({ searchParams }: PageProps<"/dashboard/logs">) {
   return (
-    <Suspense fallback={<p role="status" className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading audit logs…</p>}>
+    <Suspense fallback={null}>
       <AuditLogsContent searchParams={searchParams} />
     </Suspense>
   );

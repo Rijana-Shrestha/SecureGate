@@ -13,7 +13,7 @@ const STATUSES: Record<string, string[]> = {
 
 export default function LoginHistory({ searchParams }: PageProps<"/dashboard/logins">) {
   return (
-    <Suspense fallback={<p role="status" className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading sign-in history…</p>}>
+    <Suspense fallback={null}>
       <LoginHistoryContent searchParams={searchParams} />
     </Suspense>
   );

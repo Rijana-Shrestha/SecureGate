@@ -5,7 +5,7 @@ import { Card, EventTable, PageHeader, pageNumber } from "../ui";
 
 export default function Notifications({ searchParams }: PageProps<"/dashboard/notifications">) {
   return (
-    <Suspense fallback={<p role="status" className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading notifications…</p>}>
+    <Suspense fallback={null}>
       <NotificationsContent searchParams={searchParams} />
     </Suspense>
   );

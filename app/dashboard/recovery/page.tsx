@@ -7,7 +7,7 @@ import { Badge, Card, PageHeader } from "../ui";
 
 export default function Recovery() {
   return (
-    <Suspense fallback={<p role="status" className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading recovery codes…</p>}>
+    <Suspense fallback={null}>
       <RecoveryContent />
     </Suspense>
   );

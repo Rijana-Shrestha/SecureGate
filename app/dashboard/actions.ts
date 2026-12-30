@@ -47,13 +47,6 @@ async function reauthenticate(userId: string, form: FormData, needsCode = true) 
   return null;
 }
 
-export async function markReviewed(): Promise<ActionState> {
-  const { userId } = await requireUser();
-  await audit("ACTIVITY_REVIEWED", userId);
-  refresh();
-  return { message: "Marked as reviewed." };
-}
-
 export async function revokeSessions(_: ActionState, form: FormData): Promise<ActionState> {
   const { userId, id: currentId } = await requireUser();
   const target = field(form, "sessionId"); // empty = every other device

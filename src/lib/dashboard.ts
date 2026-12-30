@@ -116,80 +116,26 @@ export const activeSessions = (userId: string) =>
     orderBy: { createdAt: "desc" },
   });
 
-export async function securityReport(userId: string) {
+export async function dashboardReport(userId: string) {
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  const [user, unusedCodes, sessions, reviewed] = await Promise.all([
+  const [user, sessions, failedLogins] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { id: userId },
-      include: { mfaSetting: true },
+      select: { mfaEnabled: true },
     }),
-    prisma.recoveryCode.count({ where: { userId, usedAt: null } }),
     activeSessions(userId),
-    prisma.auditLog.findFirst({
-      where: { userId, eventType: "ACTIVITY_REVIEWED" },
-      orderBy: { createdAt: "desc" },
-    }),
-  ]);
-  const failedSince = (date: Date) =>
     prisma.auditLog.count({
       where: {
         userId,
         eventType: { in: FAILED_EVENTS },
-        createdAt: { gt: date },
+        createdAt: { gt: since },
       },
-    });
-  const [failedLogins, unreviewed] = await Promise.all([
-    failedSince(since),
-    failedSince(
-      reviewed && reviewed.createdAt > since ? reviewed.createdAt : since,
-    ),
+    }),
   ]);
-
-  const checks = [
-    {
-      name: "Email verification",
-      passed: !!user.emailVerifiedAt,
-      detail: "Your email address is confirmed.",
-    },
-    {
-      name: "Password storage",
-      passed: user.passwordHash.startsWith("$argon2id$"),
-      detail: "Stored as an Argon2id hash; policy enforced when set.",
-    },
-    {
-      name: "Multi-factor authentication",
-      passed: user.mfaEnabled && !!user.mfaSetting?.confirmedAt,
-      detail: "An authenticator app is enrolled.",
-      fix: "/dashboard/mfa",
-    },
-    {
-      name: "Recovery readiness",
-      passed: unusedCodes >= 3,
-      detail: `${unusedCodes} of 10 recovery codes unused (3 or more needed).`,
-      fix: "/dashboard/recovery",
-    },
-    {
-      name: "Session hygiene",
-      passed: sessions.length <= 3,
-      detail: `${sessions.length} active session(s) (3 or fewer recommended).`,
-      fix: "/dashboard/sessions",
-    },
-    {
-      name: "Security activity reviewed",
-      passed: unreviewed === 0,
-      detail: unreviewed
-        ? `${unreviewed} failed or blocked attempt(s) not yet reviewed.`
-        : "No unreviewed failed attempts.",
-      fix: "/dashboard/logins?status=failed",
-    },
-  ];
 
   return {
     user,
-    checks,
-    unusedCodes,
     sessions,
     failedLogins,
-    unreviewed,
   };
 }
