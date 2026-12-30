@@ -198,12 +198,6 @@ async function OverviewContent({
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
-              href="/dashboard/security"
-              className="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-blue-950 shadow-sm transition hover:bg-blue-50"
-            >
-              Account protection →
-            </Link>
-            <Link
               href="/dashboard/notifications"
               className="rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15"
             >
