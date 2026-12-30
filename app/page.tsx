@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getActiveSession } from "@/lib/security/session";
 
 export const instant = false;
 
@@ -239,7 +241,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <footer className="border-t border-slate-200 py-2 text-center text-sm text-slate-500">
+      <footer className="border-t border-slate-200 py- text-center text-sm text-slate-500">
         © 2026 SecureGate. Designed with security in mind.
       </footer>
     </main>
