@@ -109,9 +109,9 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-2">
+    <main className="min-h-screen bg-slate-50 lg:grid lg:h-screen lg:grid-cols-2 lg:overflow-hidden">
       {/* Left information panel */}
-      <section className="relative flex flex-col justify-start overflow-hidden bg-[#102B50] px-8 py-12 text-white sm:px-14 lg:min-h-screen lg:px-16">
+      <section className="relative flex flex-col justify-start overflow-hidden bg-[#102B50] px-8 py-12 text-white sm:px-14 lg:h-screen lg:px-16">
         <Link
           href="/"
           className="absolute left-8 top-8 flex items-center gap-2 sm:left-14 lg:left-16"
@@ -172,7 +172,7 @@ export default function RegisterPage() {
       </section>
 
       {/* Right registration panel */}
-      <section className="flex items-center justify-center px-5 py-8 sm:px-10 lg:min-h-screen lg:px-12">
+      <section className="flex items-start justify-center px-5 py-8 sm:px-10 lg:h-screen lg:overflow-y-auto lg:overscroll-y-contain lg:px-12">
         <div className="w-full max-w-2xl">
           {/* Back to home */}
           <Link

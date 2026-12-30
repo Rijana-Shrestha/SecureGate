@@ -26,7 +26,8 @@ export async function getCaptcha() {
         "Cache-Control": "no-store, max-age=0",
       },
     });
-  } catch {
+  } catch (error) {
+    console.error("CAPTCHA challenge generation failed:", error);
     return NextResponse.json(
       { error: "Unable to generate CAPTCHA challenge." },
       { status: 500 },
