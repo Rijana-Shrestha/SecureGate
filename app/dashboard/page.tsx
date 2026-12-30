@@ -66,14 +66,6 @@ function Bars({ data }: { data: [string, number][] }) {
   );
 }
 
-const tally = (values: string[]) =>
-  Object.entries(
-    values.reduce<Record<string, number>>(
-      (acc, v) => ({ ...acc, [v]: (acc[v] ?? 0) + 1 }),
-      {},
-    ),
-  ).sort((a, b) => b[1] - a[1]);
-
 export default function Overview({ searchParams }: PageProps<"/dashboard">) {
   return (
     <Suspense fallback={null}>
@@ -95,26 +87,35 @@ async function OverviewContent({
     dashboardReport(userId),
     prisma.auditLog.findMany({
       where: { userId, createdAt: { gt: new Date(now - days * DAY_MS) } },
-      select: { eventType: true, createdAt: true, details: true },
+      select: { eventType: true, createdAt: true },
     }),
     dateFormatter(),
   ]);
 
-  const activity = Array.from({ length: days }, (_, i) => {
-    const end = now - (days - 1 - i) * DAY_MS;
-    const inDay = events.filter(
-      (e) => +e.createdAt > end - DAY_MS && +e.createdAt <= end,
-    );
-    return {
-      label: format(new Date(end), false),
-      ok: inDay.filter((e) => e.eventType === "LOGIN_SUCCESS").length,
-      failed: inDay.filter((e) => FAILED_EVENTS.includes(e.eventType)).length,
-    };
-  });
-  const peak = Math.max(1, ...activity.map((d) => d.ok + d.failed));
-  const eventCategories = tally(
-    events.map((e) => EVENTS[e.eventType]?.[1] ?? "Other"),
+  const activity = Array.from({ length: days }, (_, i) => ({
+    label: format(new Date(now - (days - 1 - i) * DAY_MS), false),
+    ok: 0,
+    failed: 0,
+  }));
+  const categoryCounts: Record<string, number> = {};
+
+  for (const event of events) {
+    const category = EVENTS[event.eventType]?.[1] ?? "Other";
+    categoryCounts[category] = (categoryCounts[category] ?? 0) + 1;
+
+    const dayIndex =
+      days - 1 - Math.floor((now - event.createdAt.getTime()) / DAY_MS);
+    if (dayIndex >= 0 && dayIndex < days) {
+      if (event.eventType === "LOGIN_SUCCESS") activity[dayIndex].ok += 1;
+      else if (FAILED_EVENTS.includes(event.eventType))
+        activity[dayIndex].failed += 1;
+    }
+  }
+
+  const eventCategories = Object.entries(categoryCounts).sort(
+    (a, b) => b[1] - a[1],
   );
+  const peak = Math.max(1, ...activity.map((d) => d.ok + d.failed));
 
   const passwordAge = Math.floor(
     (now - +session.user.passwordChangedAt) / DAY_MS,

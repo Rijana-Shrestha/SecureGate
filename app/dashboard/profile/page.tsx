@@ -14,7 +14,20 @@ export default function Profile() {
 
 async function ProfileContent() {
   const { userId } = await requireUser();
-  const [user, format] = await Promise.all([prisma.user.findUniqueOrThrow({ where: { id: userId } }), dateFormatter()]);
+  const [user, format] = await Promise.all([
+    prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: {
+        username: true,
+        email: true,
+        accountStatus: true,
+        createdAt: true,
+        emailVerifiedAt: true,
+        mfaEnabled: true,
+      },
+    }),
+    dateFormatter(),
+  ]);
 
   return (
     <>

@@ -19,7 +19,7 @@ export async function getDetectedTimeZone() {
   return headerTimeZone || Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
-export async function dateFormatter() {
+export const dateFormatter = cache(async () => {
   const [{ user }, detectedTimeZone] = await Promise.all([
     requireUser(),
     getDetectedTimeZone(),
@@ -60,7 +60,7 @@ export async function dateFormatter() {
     if (!withTime) return dateText;
     return `${dateText}, ${timeFormatter.format(date)}`;
   };
-}
+});
 
 export function describeDevice(userAgent?: string | null) {
   const ua = userAgent ?? "";
@@ -114,6 +114,13 @@ export const activeSessions = (userId: string) =>
       mfaVerifiedAt: { not: null },
     },
     orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      userAgent: true,
+      ipAddress: true,
+      createdAt: true,
+      expiresAt: true,
+    },
   });
 
 export async function dashboardReport(userId: string) {

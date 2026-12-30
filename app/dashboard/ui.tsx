@@ -68,8 +68,15 @@ export async function EventTable({
       orderBy: { createdAt: "desc" },
       take: page ? PAGE_SIZE : 5,
       skip: page ? (page - 1) * PAGE_SIZE : 0,
+      select: {
+        id: true,
+        eventType: true,
+        details: true,
+        ipAddress: true,
+        createdAt: true,
+      },
     }),
-    prisma.auditLog.count({ where }),
+    page ? prisma.auditLog.count({ where }) : Promise.resolve(0),
     dateFormatter(),
   ]);
 
