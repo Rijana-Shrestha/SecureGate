@@ -111,7 +111,7 @@ export default function RegisterPage() {
   return (
     <main className="min-h-screen bg-slate-50 lg:grid lg:h-screen lg:grid-cols-2 lg:overflow-hidden">
       {/* Left information panel */}
-      <section className="relative flex flex-col justify-start overflow-hidden bg-[#102B50] px-8 py-12 text-white sm:px-14 lg:h-screen lg:px-16">
+      <section className="relative flex flex-col justify-start overflow-hidden bg-[#102B50] px-8 py-12 text-white sm:px-14 lg:h-screen lg:px-16 lg:py-10">
         <Link
           href="/"
           className="absolute left-8 top-8 flex items-center gap-2 sm:left-14 lg:left-16"
@@ -122,7 +122,7 @@ export default function RegisterPage() {
           <span className="text-xl font-bold">SecureGate</span>
         </Link>
 
-        <div className="relative mx-auto mt-16 max-w-lg">
+        <div className="relative mx-auto mt-16 max-w-lg lg:mt-12">
           <p className="text-sm font-semibold uppercase tracking-widest text-blue-300">
             Secure authentication
           </p>
@@ -137,13 +137,13 @@ export default function RegisterPage() {
             keep your information secure.
           </p>
 
-          <div className="my-8 flex justify-center">
-            <div className="flex h-44 w-44 items-center justify-center rounded-full border border-blue-400/30 bg-blue-400/10">
-              <span className="text-8xl">🛡️</span>
+          <div className="my-8 flex justify-center lg:my-6">
+            <div className="flex h-44 w-44 items-center justify-center rounded-full border border-blue-400/30 bg-blue-400/10 lg:h-40 lg:w-40">
+              <span className="text-8xl lg:text-7xl">🛡️</span>
             </div>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-4 lg:space-y-3">
             {[
               ["Strong password protection", "Argon2id password hashing"],
               ["Human verification", "Image-selection CAPTCHA"],
@@ -166,7 +166,7 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        <p className="mt-8 text-xs text-blue-300">
+        <p className="mt-8 text-xs text-blue-300 lg:mt-6">
           Built with security in mind.
         </p>
       </section>
