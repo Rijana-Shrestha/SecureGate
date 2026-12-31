@@ -25,7 +25,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-slate-50 lg:flex">
       <aside className="flex flex-col gap-4 bg-blue-950 p-4 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:overflow-y-auto">
         <Link
-          href="/dashboard"
+          href="/"
           className="flex items-center gap-3 px-2 py-1 text-white"
         >
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--gold)] font-bold">

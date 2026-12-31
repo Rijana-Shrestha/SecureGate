@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { getActiveSession } from "@/lib/security/session";
 
 export const instant = false;
 
@@ -46,9 +44,6 @@ const secondary =
   "rounded-xl border border-white/25 px-6 py-3.5 font-semibold text-white transition hover:bg-white/10";
 
 export default async function Home() {
-  // Signed-in users go straight to their dashboard.
-  if (await getActiveSession()) redirect("/dashboard");
-
   return (
     <main className="min-h-screen bg-white text-slate-900">
       {/* Hero */}
