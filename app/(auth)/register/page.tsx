@@ -122,7 +122,7 @@ export default function RegisterPage() {
           <span className="text-xl font-bold">SecureGate</span>
         </Link>
 
-        <div className="relative mx-auto mt-16 max-w-lg lg:mx-0 lg:mt-12">
+        <div className="relative mx-auto mt-16 max-w-lg pl-2 sm:pl-3 lg:mx-0 lg:mt-12 lg:pl-4">
           <p className="text-sm font-semibold uppercase tracking-widest text-blue-300">
             Secure authentication
           </p>
