@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     template: "%s | SecureGate",
   },
   description:
-    "A secure authentication application featuring strong password protection, image CAPTCHA verification and mandatory multi-factor authentication.",
+    "A secure authentication application featuring strong password protection, image CAPTCHA verification and multi-factor authentication.",
 };
 
 export default function RootLayout({

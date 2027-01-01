@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import ImageCaptcha from "@/components/captcha/ImageCaptcha";
-import NewPasswordFields, { meetsPasswordRules } from "@/components/NewPasswordFields";
+import NewPasswordFields, {
+  meetsPasswordRules,
+} from "@/components/NewPasswordFields";
 
 type RegistrationResponse = {
   message?: string;
@@ -120,7 +122,7 @@ export default function RegisterPage() {
           <span className="text-xl font-bold">SecureGate</span>
         </Link>
 
-        <div className="relative mx-auto mt-16 max-w-lg lg:mt-12">
+        <div className="relative mx-auto mt-16 max-w-lg lg:mx-0 lg:mt-12">
           <p className="text-sm font-semibold uppercase tracking-widest text-blue-300">
             Secure authentication
           </p>
@@ -145,10 +147,7 @@ export default function RegisterPage() {
             {[
               ["Strong password protection", "Argon2id password hashing"],
               ["Human verification", "Image-selection CAPTCHA"],
-              [
-                "Extra account protection",
-                "Mandatory multi-factor authentication",
-              ],
+              ["Extra account protection", "Multi-factor authentication"],
             ].map(([title, description]) => (
               <div key={title} className="flex items-start gap-3">
                 <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-400/20 text-sm text-blue-200">

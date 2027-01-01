@@ -3,33 +3,44 @@ import Link from "next/link";
 export const instant = false;
 
 const FEATURES = [
-  [
-    "Passwords that hold up",
-    "Live strength checks, one-click strong suggestions, reuse prevention and Argon2id hashing.",
-  ],
-  [
-    "Bots stay out",
-    "An image-selection CAPTCHA with freshly altered images guards registration.",
-  ],
-  [
-    "A second factor, always",
-    "Authenticator codes are mandatory, with single-use recovery codes as a backup.",
-  ],
-  [
-    "You see everything",
-    "Sign-in history, active sessions, security score and email alerts in one dashboard.",
-  ],
+  {
+    title: "Stronger passwords",
+    label: "Layer 01 · Credentials",
+    text: "Get strength guidance and strong-password suggestions. Passwords are Argon2id-hashed, and the current plus five previous passwords are blocked on change or reset.",
+    tone: "bg-amber-50 text-amber-800 ring-amber-200",
+  },
+  {
+    title: "Human verification",
+    label: "Layer 02 · CAPTCHA",
+    text: "An image-selection challenge helps stop automated account registrations.",
+    tone: "bg-rose-50 text-rose-800 ring-rose-200",
+  },
+  {
+    title: "Verified sign-ins",
+    label: "Layer 03 · MFA or email",
+    text: "Set up an authenticator and keep single-use recovery codes, or use email verification codes if you skip MFA.",
+    tone: "bg-emerald-50 text-emerald-800 ring-emerald-200",
+  },
+  {
+    title: "Account visibility",
+    label: "Layer 04 · Monitoring",
+    text: "Review your security score, sign-in activity and active sessions, with email alerts for critical account events.",
+    tone: "bg-sky-50 text-sky-800 ring-sky-200",
+  },
 ];
 
 const STEPS = [
   [
     "Create your account",
-    "Choose a username and a strong password, then solve the CAPTCHA.",
+    "Choose a username, enter your email and create a strong password. Then complete the image CAPTCHA.",
   ],
-  ["Verify your email", "Enter the six-digit code we send you."],
   [
-    "Connect an authenticator",
-    "Scan the QR code and keep your recovery codes safe.",
+    "Verify your email",
+    "Enter the six-digit one-time code sent to your email address.",
+  ],
+  [
+    "Add an authenticator",
+    "Scan the QR code, confirm a code and save your recovery codes. You can skip this and use email codes at sign-in.",
   ],
 ];
 
@@ -74,12 +85,14 @@ export default async function Home() {
         <section className="relative mx-auto grid max-w-7xl items-center gap-12 px-6 pb-24 pt-12 lg:grid-cols-2 lg:pt-20">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-3 py-1 text-sm">
-              <span className="h-2 w-2 rounded-full bg-green-400" /> Mandatory
-              multi-factor authentication
+              <span className="h-2 w-2 rounded-full bg-green-400" /> Security
+              Focused Authentication
             </p>
-            <h1 className="mt-6 text-5xl font-bold leading-[1.05] tracking-tight sm:text-7xl">
-              Your account.
-              <span className="block text-[var(--gold)]">Locked properly.</span>
+            <h1 className="mt-6 text-5xl font-bold leading-[1.05] tracking-tight">
+              One gateway.
+              <span className="block text-[var(--gold)]">
+                Multiple layers of protection.
+              </span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-8 text-blue-100">
               SecureGate combines strong passwords, human verification and
@@ -99,20 +112,17 @@ export default async function Home() {
           {/* Illustrative preview of the dashboard; decorative only. */}
           <div
             aria-hidden="true"
-            className="rounded-3xl border border-white/15 bg-white/10 p-4 shadow-2xl backdrop-blur lg:rotate-1"
+            className="rounded-3xl border border-white/15 bg-white/10 p-4 shadow-2xl backdrop-blur"
           >
             <div className="rounded-2xl bg-slate-50 p-5 text-slate-900">
-              <div className="flex items-center justify-between">
+              <div>
                 <p className="font-semibold">Security overview</p>
-                <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-700">
-                  Example
-                </span>
               </div>
               <div className="mt-4 grid grid-cols-3 gap-3">
                 {[
-                  ["Score", "100"],
+                  ["Score", "92"],
                   ["MFA", "On"],
-                  ["Sessions", "1"],
+                  ["Sessions", "2"],
                 ].map(([label, value]) => (
                   <div
                     key={label}
@@ -124,28 +134,53 @@ export default async function Home() {
                 ))}
               </div>
               <div className="mt-3 rounded-xl border border-slate-200 bg-white p-4">
-                <p className="text-xs text-slate-500">Login activity</p>
+                <p className="text-xs text-slate-500">Sign-in activity</p>
                 <div className="mt-3 flex h-24 items-end gap-2">
-                  {[35, 55, 40, 80, 60, 95, 70].map((height, i) => (
+                  {[
+                    { height: 35, color: "bg-emerald-500" },
+                    { height: 55, color: "bg-emerald-500" },
+                    { height: 40, color: "bg-red-500" },
+                    { height: 80, color: "bg-emerald-500" },
+                    { height: 60, color: "bg-amber-400" },
+                    { height: 95, color: "bg-emerald-500" },
+                    { height: 70, color: "bg-red-500" },
+                  ].map(({ height, color }, i) => (
                     <div
                       key={i}
-                      className="flex-1 rounded-t bg-blue-600"
+                      className={`flex-1 rounded-t ${color}`}
                       style={{ height: `${height}%` }}
                     />
                   ))}
                 </div>
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[10px] text-slate-500">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                    Successful
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-red-500" />
+                    Blocked
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-amber-400" />
+                    Security update
+                  </span>
+                </div>
               </div>
               <ul className="mt-3 space-y-2 text-sm">
                 {[
-                  "Password changed",
-                  "Signed in with authenticator",
-                  "Email verified",
-                ].map((item) => (
+                  { item: "Successful sign-in", color: "text-emerald-600" },
+                  { item: "Password changed", color: "text-amber-600" },
+                  { item: "Sign-in blocked", color: "text-red-600" },
+                ].map(({ item, color }) => (
                   <li
                     key={item}
                     className="flex items-center gap-2 rounded-lg bg-white px-3 py-2"
                   >
-                    <span className="text-green-600">✓</span> {item}
+                    <span className={color} aria-hidden="true">
+                      ●
+                    </span>
+                    {item}
                   </li>
                 ))}
               </ul>
@@ -155,48 +190,90 @@ export default async function Home() {
       </div>
 
       {/* Features */}
-      <section className="mx-auto max-w-7xl px-6 py-20">
-        <h2 className="text-center text-4xl font-bold tracking-tight">
-          Layers, not a single lock
-        </h2>
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map(([title, text], i) => (
-            <article
-              key={title}
-              className="rounded-2xl border border-slate-200 p-6 transition hover:-translate-y-1 hover:border-blue-500 hover:shadow-xl"
-            >
-              <p className="text-sm font-bold text-[var(--gold)]">0{i + 1}</p>
-              <h3 className="mt-3 text-lg font-bold">{title}</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-600">{text}</p>
-            </article>
-          ))}
+      <section className="bg-white px-6 py-20">
+        <div className="mx-auto max-w-7xl">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-sm font-bold uppercase tracking-[0.18em] text-amber-700">
+              Built in layers
+            </p>
+            <h2 className="mt-3 text-4xl font-bold tracking-tight">
+              Protection that works together
+            </h2>
+            <p className="mt-4 text-slate-600">
+              From creating an account to reviewing sign-ins, each layer adds a
+              practical safeguard.
+            </p>
+          </div>
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {FEATURES.map((feature, i) => (
+              <article
+                key={feature.title}
+                className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
+              >
+                <div className="flex items-center justify-between">
+                  <span
+                    className={`flex h-12 w-12 items-center justify-center rounded-2xl text-lg font-bold ring-1 ${feature.tone}`}
+                  >
+                    0{i + 1}
+                  </span>
+                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    Layer 0{i + 1}
+                  </span>
+                </div>
+                <p className="mt-5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  {feature.label}
+                </p>
+                <h3 className="mt-2 text-lg font-bold">{feature.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  {feature.text}
+                </p>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* How it works */}
       <section className="bg-slate-50 py-20">
-        <div className="mx-auto max-w-5xl px-6 text-center">
-          <h2 className="text-4xl font-bold tracking-tight">
-            Set up in three steps
+        <div className="mx-auto max-w-6xl px-6 text-center">
+          <p className="text-sm font-bold uppercase tracking-[0.18em] text-emerald-700">
+            Getting started
+          </p>
+          <h2 className="mt-3 text-4xl font-bold tracking-tight">
+            Three steps to a safer account
           </h2>
-          <ol className="mt-12 grid gap-8 md:grid-cols-3">
-            {STEPS.map(([title, text], i) => (
-              <li key={title}>
-                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-700 text-lg font-bold text-white">
-                  {i + 1}
-                </span>
-                <h3 className="mt-4 text-lg font-bold">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{text}</p>
-              </li>
-            ))}
-          </ol>
+          <div className="relative">
+            <div
+              aria-hidden="true"
+              className="absolute left-[16%] right-[16%] top-12 hidden h-px bg-slate-200 md:block"
+            />
+            <ol className="mt-12 grid gap-5 md:grid-cols-3">
+              {STEPS.map(([title, text], i) => (
+                <li
+                  key={title}
+                  className="relative z-10 rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-sm"
+                >
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-lg font-bold text-slate-800">
+                    0{i + 1}
+                  </span>
+                  <p className="mt-5 text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                    Step 0{i + 1}
+                  </p>
+                  <h3 className="mt-2 text-lg font-bold">{title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">
+                    {text}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
           <Link href="/register" className={`mt-12 inline-block ${primary}`}>
             Create your account
           </Link>
         </div>
       </section>
 
-      <footer className="border-t border-slate-200 py-8 text-center text-sm text-slate-500">
+      <footer className="border-t border-slate-200 py-2 text-center text-sm text-slate-500">
         © 2026 SecureGate. Designed with security in mind.
       </footer>
     </main>
