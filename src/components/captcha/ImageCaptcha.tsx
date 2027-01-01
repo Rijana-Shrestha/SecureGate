@@ -5,6 +5,7 @@ import Script from "next/script";
 
 const STATUS = {
   idle: ["Not verified", "Please complete the verification.", "text-slate-600"],
+  verifying: ["Verifying", "Please wait while we verify your selection.", "text-blue-700"],
   verified: ["Verified", "Verification successful. You can continue.", "text-green-700"],
   failed: ["Verification failed", "Verification unsuccessful. Please try again.", "text-red-600"],
   expired: ["Expired", "Your verification expired. Please verify again.", "text-amber-700"],
@@ -39,8 +40,10 @@ export default function ImageCaptcha({
   const [error, setError] = useState("");
 
   const [status, setStatus] = useState<keyof typeof STATUS>("idle");
+  const [isVerifying, setIsVerifying] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const widget = useRef<number | null>(null);
+  const verificationLock = useRef(false);
   const report = useRef(onSubmit);
   useEffect(() => { report.current = onSubmit; });
   const api = () => (window as unknown as { grecaptcha?: Widget & { ready: (f: () => void) => void } }).grecaptcha;
@@ -52,6 +55,11 @@ export default function ImageCaptcha({
   });
 
   const loadChallenge = useCallback(async () => {
+    verificationLock.current = false;
+    setIsVerifying(false);
+    setStatus("idle");
+    report.current(null);
+    if (widget.current !== null) api()?.reset(widget.current);
     setLoading(true);
     setError("");
     setSelectedImages([]);
@@ -102,20 +110,39 @@ export default function ImageCaptcha({
   }
 
   async function handleSubmit() {
-    if (!challenge || selectedImages.length !== 3 || disabled) return;
+    if (
+      !challenge ||
+      selectedImages.length !== 3 ||
+      disabled ||
+      isVerifying ||
+      status === "verified" ||
+      status === "expired" ||
+      verificationLock.current
+    ) {
+      return;
+    }
+
+    verificationLock.current = true;
+    setIsVerifying(true);
+    setStatus("verifying");
     const id = widget.current;
     const selection = { token: challenge.token, selectedImageIds: selectedImages };
-    const res = await fetch("/api/captcha", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...selection, recaptcha: id === null ? "" : api()?.getResponse(id) }),
-    }).catch(() => null);
-    const ok = !!res?.ok && (await res.json()).verified === true;
-    setStatus(ok ? "verified" : "failed");
-    onSubmit(ok ? selection : null);
-    if (!ok) {
-      if (id !== null) api()?.reset(id);
-      void loadChallenge();
+    let ok = false;
+
+    try {
+      const res = await fetch("/api/captcha", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...selection, recaptcha: id === null ? "" : api()?.getResponse(id) }),
+      }).catch(() => null);
+      const result = res?.ok ? await res.json().catch(() => null) : null;
+      ok = result?.verified === true;
+      setStatus(ok ? "verified" : "failed");
+      onSubmit(ok ? selection : null);
+      if (!ok) void loadChallenge();
+    } finally {
+      setIsVerifying(false);
+      if (!ok) verificationLock.current = false;
     }
   }
 
@@ -134,7 +161,7 @@ export default function ImageCaptcha({
         <button
           type="button"
           onClick={() => void loadChallenge()}
-          disabled={loading || disabled}
+          disabled={loading || disabled || isVerifying}
           className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Refresh
@@ -188,7 +215,12 @@ export default function ImageCaptcha({
                   aria-pressed={isSelected}
                   aria-label={`Image ${index + 1}`}
                   onClick={() => toggleImage(image.id)}
-                  disabled={disabled}
+                  disabled={
+                    disabled ||
+                    isVerifying ||
+                    status === "verified" ||
+                    status === "expired"
+                  }
                   className={`relative aspect-square overflow-hidden rounded-lg border-2 transition ${
                     isSelected
                       ? "border-blue-600 ring-2 ring-blue-200"
@@ -228,10 +260,16 @@ export default function ImageCaptcha({
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={selectedImages.length !== 3 || disabled}
+            disabled={
+              selectedImages.length !== 3 ||
+              disabled ||
+              isVerifying ||
+              status === "verified" ||
+              status === "expired"
+            }
             className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Verify
+            {isVerifying ? "Verifying..." : "Verify"}
           </button>
         </>
       )}
