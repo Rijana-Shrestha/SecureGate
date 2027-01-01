@@ -122,44 +122,46 @@ export default function RegisterPage() {
           <span className="text-xl font-bold">SecureGate</span>
         </Link>
 
-        <div className="relative mx-auto mt-16 max-w-lg pl-2 sm:pl-3 lg:mx-0 lg:mt-12 lg:pl-4">
+        <div className="relative mx-auto mt-16 max-w-lg lg:mx-0 lg:mt-12">
           <p className="text-sm font-semibold uppercase tracking-widest text-blue-300">
             Secure authentication
           </p>
 
-          <h1 className="mt-12 text-4xl font-bold leading-tight sm:text-5xl lg:text-4xl">
-            Your security
-            <span className="block text-blue-300">starts here.</span>
-          </h1>
+          <div className="pl-4 sm:pl-5 lg:pl-6">
+            <h1 className="mt-12 text-4xl font-bold leading-tight sm:text-5xl lg:text-4xl">
+              Your security
+              <span className="block text-blue-300">starts here.</span>
+            </h1>
 
-          <p className="mt-5 max-w-md leading-7 text-blue-100">
-            Create your account with multiple layers of protection designed to
-            keep your information secure.
-          </p>
+            <p className="mt-5 max-w-md leading-7 text-blue-100">
+              Create your account with multiple layers of protection designed
+              to keep your information secure.
+            </p>
 
-          <div className="my-11 flex justify-center lg:my-9">
-            <div className="flex h-44 w-44 items-center justify-center rounded-full border border-blue-400/30 bg-blue-400/10 lg:h-32 lg:w-32">
-              <span className="text-8xl lg:text-7xl">🛡️</span>
-            </div>
-          </div>
-
-          <div className="space-y-4 lg:space-y-4">
-            {[
-              ["Strong password protection", "Argon2id password hashing"],
-              ["Human verification", "Image-selection CAPTCHA"],
-              ["Extra account protection", "Multi-factor authentication"],
-            ].map(([title, description]) => (
-              <div key={title} className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-400/20 text-sm text-blue-200">
-                  ✓
-                </span>
-
-                <div>
-                  <p className="text-sm font-semibold">{title}</p>
-                  <p className="mt-1 text-xs text-blue-200">{description}</p>
-                </div>
+            <div className="my-11 flex justify-center lg:my-9">
+              <div className="flex h-44 w-44 items-center justify-center rounded-full border border-blue-400/30 bg-blue-400/10 lg:h-32 lg:w-32">
+                <span className="text-8xl lg:text-7xl">🛡️</span>
               </div>
-            ))}
+            </div>
+
+            <div className="space-y-4 lg:space-y-4">
+              {[
+                ["Strong password protection", "Argon2id password hashing"],
+                ["Human verification", "Image-selection CAPTCHA"],
+                ["Extra account protection", "Multi-factor authentication"],
+              ].map(([title, description]) => (
+                <div key={title} className="flex items-start gap-3">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-400/20 text-sm text-blue-200">
+                    ✓
+                  </span>
+
+                  <div>
+                    <p className="text-sm font-semibold">{title}</p>
+                    <p className="mt-1 text-xs text-blue-200">{description}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
