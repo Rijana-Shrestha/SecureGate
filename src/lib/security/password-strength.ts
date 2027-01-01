@@ -96,6 +96,10 @@ const CHARSETS = [
   "!@#$%^&*-_=+?",
 ];
 
+export function estimateGeneratedPasswordBits(length: number) {
+  return Math.round(length * Math.log2(CHARSETS.join("").length));
+}
+
 function randomIndex(max: number) {
   const limit = 2 ** 32 - (2 ** 32 % max); // rejection sampling avoids modulo bias
   const buffer = new Uint32Array(1);

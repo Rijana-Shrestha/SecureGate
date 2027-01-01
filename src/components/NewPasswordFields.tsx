@@ -3,6 +3,7 @@
 import { useState } from "react";
 import PasswordInput from "./PasswordInput";
 import {
+  estimateGeneratedPasswordBits,
   evaluatePasswordStrength,
   generateStrongPassword,
   getPasswordStrengthColors,
@@ -119,9 +120,11 @@ export default function NewPasswordFields({
                 />
               ))}
             </div>
-            {strength.bits > 0 && (
+            {(suggested || strength.bits > 0) && (
               <p className="text-xs text-slate-500">
-                Estimated entropy: about {strength.bits} bits
+                {suggested
+                  ? `Random-source entropy: about ${estimateGeneratedPasswordBits(password.length)} bits`
+                  : `Estimated guess strength: about ${strength.bits} bits`}
               </p>
             )}
             {strength.score < 5 && (
