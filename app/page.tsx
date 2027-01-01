@@ -59,7 +59,7 @@ export default async function Home() {
           className="absolute -top-40 right-0 h-[32rem] w-[32rem] rounded-full bg-blue-500/50 blur-3xl"
         />
 
-        <nav className="relative mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
+        <nav className="relative mx-auto flex max-w-7xl items-center justify-between px-6 pb-5 pt-8">
           <Link href="/" className="flex items-center gap-3 text-xl font-bold">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--gold)] text-blue-950">
               S
