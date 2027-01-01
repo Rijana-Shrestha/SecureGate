@@ -35,12 +35,16 @@ export async function audit(
         details: { ...(await requestContext()), ...details },
       },
     });
-
-    if (userId && ALERT_EVENTS.has(eventType)) {
-      const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
-      if (user) await sendSecurityAlert(user.email, eventLabel(eventType));
-    }
   } catch (error) {
     console.error("Audit log failed:", error);
+  }
+
+  if (userId && ALERT_EVENTS.has(eventType)) {
+    try {
+      const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+      if (user) await sendSecurityAlert(user.email, eventLabel(eventType));
+    } catch (error) {
+      console.error("Security alert email failed:", error);
+    }
   }
 }
