@@ -108,10 +108,12 @@ export async function sendSecurityAlert(email: string, event: string) {
     to: email,
     subject: `SecureGate security alert: ${event}`,
     html: `
-      <div style="font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 600px; margin: auto; padding: 30px; color: #1a1a2e;">
-        <h1 style="color: #1b3664; font-size: 24px;">${event}</h1>
-        <p>This happened on your SecureGate account on ${new Date().toUTCString()}.</p>
-        <p>If this was not you, reset your password and review your active sessions immediately.</p>
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, sans-serif; font-size: 16px; line-height: 1.5; max-width: 600px; margin: auto; padding: 30px; color: #1a1a2e;">
+        <h1 style="color: #1b3664; font-size: 28px; line-height: 1.2;">${event}</h1>
+        <p>We detected this activity on your SecureGate account at ${new Date().toUTCString()}.</p>
+        <p>If you recognize this activity, no action is needed. If you do not, reset your password and review your active sessions immediately.</p>
+        <p>For your security, never share your password or sign-in codes with anyone.</p>
+        <p>Regards,<br />SecureGate Security Team</p>
       </div>
     `,
   });
