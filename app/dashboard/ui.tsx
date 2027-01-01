@@ -54,13 +54,12 @@ const PAGE_SIZE = 10;
 
 // Shared by Overview, Login History, Audit Logs and Notifications.
 export async function EventTable({
-  where, page, query = {}, emptyMessage = "No events to show.",
+  where, page, query = {},
 }: {
   where: Prisma.AuditLogWhereInput;
   /** Omit to show only the latest five, without pagination. */
   page?: number;
   query?: Record<string, string>;
-  emptyMessage?: string;
 }) {
   const [events, total, format] = await Promise.all([
     prisma.auditLog.findMany({
@@ -68,19 +67,12 @@ export async function EventTable({
       orderBy: { createdAt: "desc" },
       take: page ? PAGE_SIZE : 5,
       skip: page ? (page - 1) * PAGE_SIZE : 0,
-      select: {
-        id: true,
-        eventType: true,
-        details: true,
-        ipAddress: true,
-        createdAt: true,
-      },
     }),
-    page ? prisma.auditLog.count({ where }) : Promise.resolve(0),
+    prisma.auditLog.count({ where }),
     dateFormatter(),
   ]);
 
-  if (!events.length) return <p className="py-6 text-center text-sm text-slate-500">{emptyMessage}</p>;
+  if (!events.length) return <p className="py-6 text-center text-sm text-slate-500">No events to show.</p>;
 
   const pages = Math.ceil(total / PAGE_SIZE);
   const href = (p: number) => `?${new URLSearchParams({ ...query, page: String(p) })}`;

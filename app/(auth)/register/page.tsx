@@ -4,9 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import ImageCaptcha from "@/components/captcha/ImageCaptcha";
-import NewPasswordFields, {
-  meetsPasswordRules,
-} from "@/components/NewPasswordFields";
+import NewPasswordFields, { meetsPasswordRules } from "@/components/NewPasswordFields";
 
 type RegistrationResponse = {
   message?: string;
@@ -109,9 +107,9 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 lg:grid lg:h-screen lg:grid-cols-2 lg:overflow-hidden">
+    <main className="min-h-screen bg-slate-50 lg:grid lg:h-dvh lg:grid-cols-2 lg:overflow-hidden">
       {/* Left information panel */}
-      <section className="relative flex flex-col justify-start overflow-hidden bg-[#102B50] px-8 py-12 text-white sm:px-14 lg:h-screen lg:px-16 lg:py-10">
+      <section className="relative flex flex-col justify-start overflow-hidden bg-[#102B50] px-8 py-12 text-white sm:px-14 lg:h-dvh lg:px-16 lg:py-8">
         <Link
           href="/"
           className="absolute left-8 top-8 flex items-center gap-2 sm:left-14 lg:left-16"
@@ -127,7 +125,7 @@ export default function RegisterPage() {
             Secure authentication
           </p>
 
-          <h1 className="mt-5 text-4xl font-bold leading-tight sm:text-5xl">
+          <h1 className="mt-5 text-4xl font-bold leading-tight sm:text-5xl lg:text-4xl">
             Your security
             <span className="block text-blue-300">starts here.</span>
           </h1>
@@ -137,8 +135,8 @@ export default function RegisterPage() {
             keep your information secure.
           </p>
 
-          <div className="my-8 flex justify-center lg:my-6">
-            <div className="flex h-44 w-44 items-center justify-center rounded-full border border-blue-400/30 bg-blue-400/10 lg:h-40 lg:w-40">
+          <div className="my-8 flex justify-center lg:my-5">
+            <div className="flex h-44 w-44 items-center justify-center rounded-full border border-blue-400/30 bg-blue-400/10 lg:h-32 lg:w-32">
               <span className="text-8xl lg:text-7xl">🛡️</span>
             </div>
           </div>
@@ -166,14 +164,14 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        <p className="mt-8 text-xs text-blue-300 lg:mt-6">
+        <p className="mt-8 text-xs text-blue-300 lg:mt-4">
           Built with security in mind.
         </p>
       </section>
 
       {/* Right registration panel */}
-      <section className="flex items-start justify-center px-5 py-8 sm:px-10 lg:h-screen lg:overflow-y-auto lg:overscroll-y-contain lg:px-12">
-        <div className="w-full max-w-2xl">
+      <section className="px-5 py-8 sm:px-10 lg:h-dvh lg:overflow-y-auto lg:px-12">
+        <div className="mx-auto w-full max-w-2xl">
           {/* Back to home */}
           <Link
             href="/"
@@ -273,12 +271,6 @@ export default function RegisterPage() {
                   setError("");
                 }}
               />
-
-              {captchaSelection && (
-                <p className="mt-1.5 text-xs font-medium text-blue-700">
-                  CAPTCHA selection received.
-                </p>
-              )}
             </div>
 
             {/* Error message */}

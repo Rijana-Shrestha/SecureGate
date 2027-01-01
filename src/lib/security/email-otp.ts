@@ -61,9 +61,9 @@ async function lockOTPRequests(
   `;
 }
 
-export async function createEmailOTP(owner: EmailOTPOwner) {
+export async function createEmailOTP(owner: EmailOTPOwner, context?: string) {
   const otp = randomInt(100000, 1000000).toString();
-  const tokenHash = hashOTP(otp);
+  const tokenHash = hashOTP(context ? `${otp}:${context}` : otp);
   const now = new Date();
 
   const expiresAt = new Date(now.getTime() + OTP_EXPIRY_MINUTES * 60 * 1000);

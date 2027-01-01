@@ -6,6 +6,8 @@ import { verifyLoginCredentials, LoginError } from "@/services/login.service";
 import { prisma } from "@/lib/prisma";
 import { createSession } from "@/lib/security/session";
 import { createPendingRegistrationToken } from "@/lib/security/pending-registration-token";
+import { EmailOTPRequestLimitError } from "@/lib/security/email-otp";
+import { sendLoginEmailOTP } from "@/services/login-email-otp.service";
 
 import {
   setSessionCookie,
@@ -20,6 +22,11 @@ const loginSchema = z.object({
 });
 
 const MFA_PENDING_SESSION_DURATION = 5 * 60 * 1000;
+
+function maskEmail(email: string) {
+  const [localPart, domain] = email.split("@");
+  return `${localPart.slice(0, 1)}***@${domain}`;
+}
 
 export async function loginUser(request: Request) {
   try {
@@ -84,6 +91,29 @@ export async function loginUser(request: Request) {
       MFA_PENDING_SESSION_DURATION,
     );
 
+    if (!result.mfaEnabled) {
+      try {
+        await sendLoginEmailOTP(result.id, session.id, result.email);
+      } catch (error) {
+        await prisma.session.updateMany({
+          where: { id: session.id, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+        await clearSessionCookie();
+        throw error;
+      }
+
+      await setSessionCookie(session.token, session.expiresAt);
+      return NextResponse.json(
+        {
+          message: "A sign-in verification code was sent to your email.",
+          requiresEmailOTP: true,
+          emailHint: maskEmail(result.email),
+        },
+        { status: 200 },
+      );
+    }
+
     await setSessionCookie(session.token, session.expiresAt);
 
     return NextResponse.json(
@@ -94,6 +124,19 @@ export async function loginUser(request: Request) {
       { status: 200 },
     );
   } catch (error) {
+    if (error instanceof EmailOTPRequestLimitError) {
+      return NextResponse.json(
+        {
+          error: error.message,
+          retryAfterSeconds: error.retryAfterSeconds,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(error.retryAfterSeconds) },
+        },
+      );
+    }
+
     if (error instanceof LoginError) {
       const isRateLimited = error.retryAfterSeconds > 0;
       return NextResponse.json(

@@ -6,9 +6,10 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   cacheComponents: true,
-  outputFileTracingIncludes: { "/api/captcha": ["./captcha-images/*"] },
+  outputFileTracingIncludes: { "/api/captcha": ["./captcha-images/*"], "/*": ["./data/*"] },
   partialPrefetching: true,
   turbopack: {
+    root: process.cwd(),
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

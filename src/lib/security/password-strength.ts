@@ -26,43 +26,14 @@ export type PasswordStrength = {
   score: number;
   label: string;
   feedback: string[];
+  bits: number;
 };
 
 // The only place the password rules are defined (UI and server both use it).
 export const passwordRules = [
-  {
-    label: "At least 12 characters",
-    message: "Password must contain at least 12 characters.",
-    test: (p: string) => p.length >= 12,
-  },
-  {
-    label: "One uppercase letter (A-Z)",
-    message: "Password must contain at least one uppercase letter.",
-    test: (p: string) => /[A-Z]/.test(p),
-  },
-  {
-    label: "One lowercase letter (a-z)",
-    message: "Password must contain at least one lowercase letter.",
-    test: (p: string) => /[a-z]/.test(p),
-  },
-  {
-    label: "One number (0-9)",
-    message: "Password must contain at least one number.",
-    test: (p: string) => /[0-9]/.test(p),
-  },
-  {
-    label: "One special character (!@#$...)",
-    message: "Password must contain at least one special character.",
-    test: (p: string) => /[^A-Za-z0-9]/.test(p),
-  },
-  {
-    label: "Hard to guess (no common words or patterns)",
-    message: "This password is easy to guess. Try several unrelated words.",
-    test: (p: string) =>
-      p.length >= 12 &&
-      !isCommonPassword(p) &&
-      zxcvbn(p.slice(0, 128)).score >= 4,
-  },
+  { message: "Use at least 15 characters. A few unrelated words work well.", test: (p: string) => p.length >= 15 },
+  { message: "This password is easy to guess. Please try another strong password.",
+    test: (p: string) => p.length > 0 && !isCommonPassword(p) && zxcvbn(p.slice(0, 128)).score >= 3 },
 ];
 
 export function evaluatePasswordStrength(
@@ -75,13 +46,7 @@ export function evaluatePasswordStrength(
     typeof window === "undefined"
       ? { score: 0, feedback: { suggestions: [] as string[] } }
       : zxcvbn(password.slice(0, 128), inputs.filter(Boolean));
-  const lengthCap = password.length < 12 ? 2 : password.length < 14 ? 4 : 5;
-  let score = Math.min(
-    guess.score + 1,
-    lengthCap,
-    passwordRules.length - failed.length,
-  );
-  if (personal || isCommonPassword(password)) score = Math.min(score, 2);
+  let score = !failed.length && !personal ? 5 : Math.min(guess.score + 1, 4);
   if (!password) score = 0;
 
   const label =
@@ -93,11 +58,12 @@ export function evaluatePasswordStrength(
           ? "Weak"
           : "Very Weak";
 
+  let bits = 0;
   const feedback = failed.map((rule) => rule.message);
   if (personal) feedback.push("Do not include your username or email.");
-  feedback.push(...guess.feedback.suggestions);
+  if ("guessesLog10" in guess && password) bits = Math.round(guess.guessesLog10 * Math.log2(10));
 
-  return { score, label, feedback };
+  return { score, label, feedback, bits };
 }
 
 // Shared password strength colours across SecureGate.

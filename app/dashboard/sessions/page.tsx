@@ -1,18 +1,11 @@
-import { Suspense } from "react";
 import { activeSessions, dateFormatter, describeDevice, maskIp, requireUser } from "@/lib/dashboard";
 import { revokeSessions } from "../actions";
 import ActionForm from "../ActionForm";
 import { Badge, Card, PageHeader } from "../ui";
 
-export default function Sessions() {
-  return (
-    <Suspense fallback={null}>
-      <SessionsContent />
-    </Suspense>
-  );
-}
+export const instant = false;
 
-async function SessionsContent() {
+export default async function Sessions() {
   const current = await requireUser();
   const [sessions, format] = await Promise.all([activeSessions(current.userId), dateFormatter()]);
 

@@ -9,7 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { decryptSecret } from "@/lib/security/encryption";
 import { verifyMFACodeWithStep } from "@/lib/security/mfa";
 
-const SESSION_DURATION_DAYS = 7;
+const SESSION_DURATION_DAYS = 1;
 
 export class MFAVerificationError extends Error {
   constructor(message: string) {
@@ -20,7 +20,7 @@ export class MFAVerificationError extends Error {
 
 export async function confirmMFASetup(
   pendingRegistrationId: string,
-  submittedCode: string,
+  submittedCode: string | null,
   userAgent?: string,
 ): Promise<{
   confirmed: boolean;
@@ -28,7 +28,8 @@ export async function confirmMFASetup(
   sessionToken: string;
   expiresAt: Date;
 }> {
-  if (!/^\d{6}$/.test(submittedCode)) {
+  const skip = submittedCode === null;
+  if (!skip && !/^\d{6}$/.test(submittedCode)) {
     throw new MFAVerificationError(
       "Please enter a valid six-digit authenticator code.",
     );
@@ -48,7 +49,7 @@ export async function confirmMFASetup(
     );
   }
 
-  if (!pendingRegistration.encryptedMfaSecret) {
+  if (!skip && !pendingRegistration.encryptedMfaSecret) {
     throw new MFAVerificationError(
       "Please generate your authenticator QR code first.",
     );
@@ -59,9 +60,7 @@ export async function confirmMFASetup(
     throw new MFAVerificationError("Too many failed attempts. Please try again later.");
   }
 
-  const secret = decryptSecret(pendingRegistration.encryptedMfaSecret);
-
-  const verification = await verifyMFACodeWithStep(secret, submittedCode);
+  const verification = skip ? { valid: true, timeStep: 0 } : await verifyMFACodeWithStep(decryptSecret(pendingRegistration.encryptedMfaSecret!), submittedCode);
 
   if (!verification.valid || verification.timeStep === undefined) {
     throw new MFAVerificationError(
@@ -94,7 +93,6 @@ export async function confirmMFASetup(
         id: pendingRegistration.id,
         expiresAt: { gt: now },
         emailVerifiedAt: { not: null },
-        encryptedMfaSecret: { not: null },
         lastUsedTotpStep: null,
       },
       data: {
@@ -115,7 +113,7 @@ export async function confirmMFASetup(
         email: pendingRegistration.email,
         passwordHash: pendingRegistration.passwordHash,
         emailVerifiedAt: pendingRegistration.emailVerifiedAt,
-        mfaEnabled: true,
+        mfaEnabled: !skip,
         accountStatus: "ACTIVE",
       },
       select: {
@@ -124,7 +122,7 @@ export async function confirmMFASetup(
     });
 
     // Save the encrypted authenticator secret.
-    await tx.mFASetting.create({
+    if (!skip) await tx.mFASetting.create({
       data: {
         userId: user.id,
         encryptedSecret: pendingRegistration.encryptedMfaSecret!,
@@ -135,9 +133,9 @@ export async function confirmMFASetup(
     });
 
     // Store only hashes of the recovery codes.
-    const recovery = createRecoveryCodes(user.id);
-    recoveryCodes = recovery.codes;
-    await tx.recoveryCode.createMany({ data: recovery.rows });
+    const recovery = await createRecoveryCodes(user.id);
+    recoveryCodes = skip ? [] : recovery.codes;
+    if (!skip) await tx.recoveryCode.createMany({ data: recovery.rows });
 
     // Create the fully authenticated session.
     await tx.session.create({
@@ -162,7 +160,6 @@ export async function confirmMFASetup(
   });
 
   await audit("ACCOUNT_CREATED", userId);
-  await audit("LOGIN_SUCCESS", userId, { method: "Password + MFA during account setup" });
 
   return {
     confirmed: true,

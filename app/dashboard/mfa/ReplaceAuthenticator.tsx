@@ -5,7 +5,7 @@ import { inputClass } from "@/components/PasswordInput";
 import { confirmAuthenticator, startAuthenticator } from "../actions";
 import { ReauthFields, RecoveryCodeList, Submit } from "../ActionForm";
 
-export default function ReplaceAuthenticator() {
+export default function ReplaceAuthenticator({ enrolled }: { enrolled: boolean }) {
   const [setup, start, starting] = useActionState(startAuthenticator, {});
   const [result, confirm, confirming] = useActionState(confirmAuthenticator, {});
 
@@ -14,7 +14,7 @@ export default function ReplaceAuthenticator() {
   if (!setup.ticket) {
     return (
       <form action={start} className="max-w-sm space-y-3">
-        <ReauthFields />
+        <ReauthFields code={enrolled} />
         {setup.error && <p role="alert" className="text-sm text-red-600">{setup.error}</p>}
         <Submit pending={starting}>Continue</Submit>
       </form>

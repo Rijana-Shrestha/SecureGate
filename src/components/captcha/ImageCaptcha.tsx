@@ -1,7 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useState } from "react";
+import Script from "next/script";
+
+const STATUS = {
+  idle: ["Not verified", "Please complete the verification.", "text-slate-600"],
+  verified: ["Verified", "Verification successful. You can continue.", "text-green-700"],
+  failed: ["Verification failed", "Verification unsuccessful. Please try again.", "text-red-600"],
+  expired: ["Expired", "Your verification expired. Please verify again.", "text-amber-700"],
+} as const;
+type Widget = { render: (el: HTMLElement, o: object) => number; getResponse: (id: number) => string; reset: (id: number) => void };
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type CaptchaImage = {
   id: string;
@@ -16,7 +25,7 @@ type CaptchaChallenge = {
 };
 
 type ImageCaptchaProps = {
-  onSubmit: (data: { token: string; selectedImageIds: string[] }) => void;
+  onSubmit: (data: { token: string; selectedImageIds: string[] } | null) => void;
   disabled?: boolean;
 };
 
@@ -28,6 +37,19 @@ export default function ImageCaptcha({
   const [selectedImages, setSelectedImages] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [status, setStatus] = useState<keyof typeof STATUS>("idle");
+  const box = useRef<HTMLDivElement>(null);
+  const widget = useRef<number | null>(null);
+  const report = useRef(onSubmit);
+  useEffect(() => { report.current = onSubmit; });
+  const api = () => (window as unknown as { grecaptcha?: Widget & { ready: (f: () => void) => void } }).grecaptcha;
+  const expire = useCallback(() => { setStatus("expired"); report.current(null); }, []);
+  const renderWidget = () => api()?.ready(() => {
+    if (box.current && !box.current.hasChildNodes()) {
+      widget.current = api()!.render(box.current, { sitekey: process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY, "expired-callback": expire });
+    }
+  });
 
   const loadChallenge = useCallback(async () => {
     setLoading(true);
@@ -65,6 +87,12 @@ export default function ImageCaptcha({
     void loadChallenge();
   }, [loadChallenge]);
 
+  useEffect(() => {
+    if (!challenge) return;
+    const timer = setTimeout(expire, Math.max(0, Date.parse(challenge.expiresAt) - Date.now()));
+    return () => clearTimeout(timer);
+  }, [challenge, expire]);
+
   function toggleImage(imageId: string) {
     setSelectedImages((previous) =>
       previous.includes(imageId)
@@ -73,15 +101,22 @@ export default function ImageCaptcha({
     );
   }
 
-  function handleSubmit() {
-    if (!challenge || selectedImages.length !== 3 || disabled) {
-      return;
+  async function handleSubmit() {
+    if (!challenge || selectedImages.length !== 3 || disabled) return;
+    const id = widget.current;
+    const selection = { token: challenge.token, selectedImageIds: selectedImages };
+    const res = await fetch("/api/captcha", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...selection, recaptcha: id === null ? "" : api()?.getResponse(id) }),
+    }).catch(() => null);
+    const ok = !!res?.ok && (await res.json()).verified === true;
+    setStatus(ok ? "verified" : "failed");
+    onSubmit(ok ? selection : null);
+    if (!ok) {
+      if (id !== null) api()?.reset(id);
+      void loadChallenge();
     }
-
-    onSubmit({
-      token: challenge.token,
-      selectedImageIds: selectedImages,
-    });
   }
 
   return (
@@ -105,6 +140,8 @@ export default function ImageCaptcha({
           Refresh
         </button>
       </div>
+
+      <Script src="https://www.google.com/recaptcha/api.js?render=explicit" onReady={renderWidget} />
 
       {loading && (
         <p className="py-8 text-center text-sm text-gray-500">
@@ -176,7 +213,14 @@ export default function ImageCaptcha({
               );
             })}
           </div>
+        </>
+      )}
 
+      <div ref={box} />
+      <p role="status" className={`text-sm ${STATUS[status][2]}`}><strong>{STATUS[status][0]}.</strong> {STATUS[status][1]}</p>
+
+      {challenge && !loading && (
+        <>
           <p className="text-sm text-gray-500">
             Selected: {selectedImages.length} / 3
           </p>

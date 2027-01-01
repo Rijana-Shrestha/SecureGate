@@ -97,6 +97,7 @@ export async function createCaptchaChallenge() {
 export async function verifyCaptchaChallenge(
   token: string,
   selectedImageIds: string[],
+  consume = true, // false = the "Verify" button, true = registration
 ): Promise<boolean> {
   if (
     !/^[a-f0-9]{64}$/.test(token) ||
@@ -122,6 +123,7 @@ export async function verifyCaptchaChallenge(
     if (
       challenge.usedAt ||
       challenge.expiresAt <= now ||
+      (consume && !challenge.verifiedAt) ||
       challenge.attempts >= MAX_ATTEMPTS
     ) {
       return false;
@@ -144,6 +146,7 @@ export async function verifyCaptchaChallenge(
         },
         data: {
           attempts: { increment: 1 },
+          usedAt: now, // one guess per image set
         },
       });
       return false;
@@ -158,7 +161,7 @@ export async function verifyCaptchaChallenge(
         expiresAt: { gt: new Date() },
       },
       data: {
-        usedAt: new Date(),
+        ...(consume ? { usedAt: new Date() } : { verifiedAt: new Date() }),
       },
     });
 

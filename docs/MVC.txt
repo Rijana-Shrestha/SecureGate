@@ -1,0 +1,9 @@
+SECUREGATE ARCHITECTURE (layered MVC)
+
+View: app/ pages and src/components/. Collects input and shows results.
+Controller: src/controllers/, app/api/ routes and app/dashboard/actions.ts. Reads requests and returns responses.
+Model: prisma/schema.prisma (data), src/services/ (business rules) and src/lib/security/ (security rules).
+
+Registration: register page -> /api/auth/register -> registration.controller -> registration.service -> Prisma.
+Password rules sit in the Model. The browser reuses them for feedback; the server check decides.
+Variation from strict MVC: some dashboard pages and actions query Prisma directly.

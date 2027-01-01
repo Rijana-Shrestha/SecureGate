@@ -1,16 +1,9 @@
-import { Suspense } from "react";
 import { requireUser } from "@/lib/dashboard";
 import { Card, EventTable, PageHeader, pageNumber } from "../ui";
 
-export default function AuditLogs({ searchParams }: PageProps<"/dashboard/logs">) {
-  return (
-    <Suspense fallback={null}>
-      <AuditLogsContent searchParams={searchParams} />
-    </Suspense>
-  );
-}
+export const instant = false;
 
-async function AuditLogsContent({ searchParams }: Pick<PageProps<"/dashboard/logs">, "searchParams">) {
+export default async function AuditLogs({ searchParams }: PageProps<"/dashboard/logs">) {
   const { userId } = await requireUser();
   const page = pageNumber(String((await searchParams).page ?? "1"));
 

@@ -17,7 +17,7 @@ import {
 } from "@/services/mfa-verification.service";
 
 const confirmationSchema = z.object({
-  code: z.string().regex(/^\d{6}$/, "Enter a valid six-digit code."),
+  code: z.string().regex(/^\d{6}$/, "Enter a valid six-digit code.").nullable(),
 });
 
 export async function verifyMFASetup(request: Request) {

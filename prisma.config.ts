@@ -9,8 +9,7 @@ export default defineConfig({
   engine: "classic",
   datasource: {
     url: env("DATABASE_URL"),
-    ...(process.env.SHADOW_DATABASE_URL && {
-      shadowDatabaseUrl: process.env.SHADOW_DATABASE_URL,
-    }),
+    // Only needed for "prisma migrate dev"; optional so setup works from .env.example.
+    ...(process.env.SHADOW_DATABASE_URL && { shadowDatabaseUrl: process.env.SHADOW_DATABASE_URL }),
   },
 });

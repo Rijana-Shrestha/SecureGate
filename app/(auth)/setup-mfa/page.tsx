@@ -95,8 +95,8 @@ export default function SetupMFAPage() {
         </h1>
 
         <p className="mb-6 text-sm text-slate-600">
-          Protect your SecureGate account by connecting an authenticator app.
-          MFA setup is required before accessing your dashboard.
+          Protect your SecureGate account by connecting an authenticator app. MFA
+          setup is required before accessing your dashboard.
         </p>
 
         {!success && (
@@ -170,6 +170,13 @@ export default function SetupMFAPage() {
                     {isLoading ? "Verifying..." : "Verify and Enable MFA"}
                   </button>
                 </form>
+                <button type="button" disabled={isLoading} className="mt-3 w-full text-sm font-semibold text-slate-600 hover:underline"
+                  onClick={async () => {
+                    const r = await fetch("/api/auth/mfa/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: null }) });
+                    if (r.ok) window.location.assign("/dashboard"); else setError((await r.json()).error);
+                  }}>
+                  Skip for now
+                </button>
               </>
             )}
           </>

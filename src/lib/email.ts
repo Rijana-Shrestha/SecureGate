@@ -34,6 +34,33 @@ export async function sendVerificationOTP(email: string, otp: string) {
   return data;
 }
 
+export async function sendLoginOTP(email: string, otp: string) {
+  const { data, error } = await resend.emails.send({
+    from: FROM_EMAIL,
+    to: email,
+    subject: "Your SecureGate sign-in code",
+    html: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, sans-serif; font-size: 16px; line-height: 1.5; max-width: 600px; margin: auto; padding: 30px; color: #1a1a2e;">
+        <h1 style="color: #1b3664; font-size: 28px; line-height: 1.2;">Verify your sign-in</h1>
+        <p>Use this one-time code to finish signing in to SecureGate:</p>
+        <div style="background: #f0f5fb; padding: 20px; text-align: center; border-radius: 8px; margin: 24px 0;">
+          <h1 style="color: #1b3664; font-size: 28px; line-height: 1.2; letter-spacing: 10px; margin: 0;">${otp}</h1>
+        </div>
+        <p>This code expires in <strong>5 minutes</strong>. If you did not try to sign in, you can ignore this email.</p>
+        <p>For your security, do not share this code with anyone.</p>
+        <p>Regards,<br />SecureGate Security Team</p>
+      </div>
+    `,
+  });
+
+  if (error) {
+    console.error("Login OTP email error:", error);
+    throw new Error("Unable to send login verification code.");
+  }
+
+  return data;
+}
+
 export async function sendPasswordResetEmail(email: string, resetUrl: string) {
   const { data, error } = await resend.emails.send({
     from: FROM_EMAIL,

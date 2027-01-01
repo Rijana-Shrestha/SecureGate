@@ -2,6 +2,7 @@ import "server-only";
 
 import { audit } from "@/lib/security/audit";
 import { prisma } from "@/lib/prisma";
+import { isBreached } from "@/lib/security/breach";
 import { verifyPassword } from "@/lib/security/password";
 import {
   consumeRateLimit,
@@ -66,6 +67,7 @@ export async function verifyLoginCredentials(
 
     if (!passwordIsValid) {
       await audit("LOGIN_FAILED", user.id);
+      if (rateLimit.remainingAttempts === 0) await audit("ACCOUNT_LOCKED", user.id);
       throw new LoginError(
         getFailedLoginMessage(rateLimit.remainingAttempts),
         rateLimit.retryAfterSeconds,
@@ -74,11 +76,16 @@ export async function verifyLoginCredentials(
 
     await resetRateLimit(LOGIN_RATE_LIMIT_SCOPE, normalizedIdentifier);
 
+    if (await isBreached(password)) {
+      await prisma.user.update({ where: { id: user.id }, data: { mustChangePassword: true } });
+      await audit("PASSWORD_BREACHED", user.id);
+    }
+
     if (!user.emailVerifiedAt) {
       throw new LoginError("Please verify your email before logging in.");
     }
 
-    if (!user.mfaEnabled || user.accountStatus !== "ACTIVE") {
+    if (user.accountStatus !== "ACTIVE") {
       throw new LoginError(
         "Your account setup is incomplete. Please contact support.",
       );
@@ -86,6 +93,7 @@ export async function verifyLoginCredentials(
 
     return {
       type: "user" as const,
+      mfaEnabled: user.mfaEnabled,
       id: user.id,
       username: user.username,
       email: user.email,

@@ -1,17 +1,10 @@
-import { Suspense } from "react";
 import { dateFormatter, requireUser } from "@/lib/dashboard";
 import { Card, PageHeader } from "../ui";
 import ChangePasswordForm from "../ChangePasswordForm";
 
-export default function Password() {
-  return (
-    <Suspense fallback={null}>
-      <PasswordContent />
-    </Suspense>
-  );
-}
+export const instant = false;
 
-async function PasswordContent() {
+export default async function Password() {
   const { user } = await requireUser();
   const format = await dateFormatter();
 

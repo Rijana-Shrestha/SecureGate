@@ -207,7 +207,7 @@ Together, these controls demonstrate the application of defence-in-depth princip
 
 SecureGate deliberately does not force periodic password changes. NIST SP 800-63B-4 states that verifiers shall not require periodic changes, but shall force a change when there is evidence of compromise. Frequency of change is instead handled by showing the password's age, alerting on suspicious activity, offering reset and change at any time, and blocking reuse of the current and five previous passwords.
 
-Reference: NIST (2025) _Digital Identity Guidelines: Authentication and Authenticator Management_ (SP 800-63B-4). Available at: https://pages.nist.gov/800-63-4/sp800-63b.html
+Reference: NIST (2025) *Digital Identity Guidelines: Authentication and Authenticator Management* (SP 800-63B-4). Available at: https://pages.nist.gov/800-63-4/sp800-63b.html
 
 ## 10. Live Deployment
 

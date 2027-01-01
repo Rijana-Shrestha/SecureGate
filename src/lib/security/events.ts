@@ -8,6 +8,8 @@ export const EVENTS: Record<string, [string, string, "success" | "failed" | "blo
   LOGIN_FAILED: ["Failed sign-in (wrong password)", "Login", "failed"],
   LOGIN_BLOCKED: ["Sign-in blocked by rate limit", "Security", "blocked"],
   MFA_FAILED: ["Wrong or reused MFA code", "MFA", "failed"],
+  ACCOUNT_LOCKED: ["Account locked after repeated wrong passwords", "Security", "blocked"],
+  PASSWORD_BREACHED: ["Your password is vulnerable, please change it", "Security", "blocked"],
   LOGOUT: ["Signed out", "Sessions", "success"],
   SESSION_REVOKED: ["Session revoked", "Sessions", "success"],
   SESSIONS_REVOKED: ["Signed out of other devices", "Sessions", "success"],
@@ -23,6 +25,8 @@ export const EVENTS: Record<string, [string, string, "success" | "failed" | "blo
 // These always send an email; users cannot switch them off.
 export const ALERT_EVENTS = new Set([
   "NEW_DEVICE_LOGIN",
+  "ACCOUNT_LOCKED",
+  "PASSWORD_BREACHED",
   "PASSWORD_CHANGED",
   "PASSWORD_RESET",
   "RECOVERY_CODE_USED",

@@ -6,7 +6,7 @@ import { prisma } from "../prisma";
 import { clientIp } from "./audit";
 import { getSessionToken } from "./cookies";
 
-const SESSION_DURATION_DAYS = 7;
+const SESSION_DURATION_DAYS = 1;
 
 function hashSessionToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
@@ -25,7 +25,7 @@ export async function createSession(
 
   const expiresAt = new Date(Date.now() + durationMs);
 
-  await prisma.session.create({
+  const session = await prisma.session.create({
     data: {
       userId,
       tokenHash,
@@ -33,10 +33,11 @@ export async function createSession(
       userAgent,
       ipAddress: await clientIp(),
     },
+    select: { id: true },
   });
 
   // Return the original token only so it can be placed in a cookie.
-  return { token, expiresAt };
+  return { id: session.id, token, expiresAt };
 }
 
 export async function getSession(token: string) {
@@ -56,9 +57,7 @@ export async function getSession(token: string) {
           mfaEnabled: true,
           accountStatus: true,
           passwordChangedAt: true,
-          timeZone: true,
-          dateFormat: true,
-          timeFormat: true,
+          mustChangePassword: true,
         },
       },
     },
@@ -68,6 +67,12 @@ export async function getSession(token: string) {
 
   if (session.revokedAt || session.expiresAt <= new Date()) {
     return null;
+  }
+
+  const idle = Date.now() - session.lastActivityAt.getTime();
+  if (idle >= 15 * 60 * 1000) return null;
+  if (idle > 60 * 1000) {
+    await prisma.session.update({ where: { id: session.id }, data: { lastActivityAt: new Date() } });
   }
 
   return session;
@@ -95,7 +100,6 @@ export async function getActiveSession() {
   const session = await getSession((await getSessionToken()) ?? "");
   return session?.mfaVerifiedAt &&
     session.user.emailVerifiedAt &&
-    session.user.mfaEnabled &&
     session.user.accountStatus === "ACTIVE"
     ? session
     : null;

@@ -9,25 +9,39 @@ export type PreferenceState = {
   message?: string;
 };
 
-const field = (formData: FormData, name: string) => String(formData.get(name) ?? "").trim();
+const field = (formData: FormData, name: string) =>
+  String(formData.get(name) ?? "").trim();
 
-export async function savePreferences(_: PreferenceState, formData: FormData): Promise<PreferenceState> {
+export async function savePreferences(
+  _: PreferenceState,
+  formData: FormData,
+): Promise<PreferenceState> {
   const { userId } = await requireUser();
   const timeZone = field(formData, "timeZone");
   const dateFormat = field(formData, "dateFormat");
   const timeFormat = field(formData, "timeFormat");
 
-  if (!["DD MMM YYYY", "DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD"].includes(dateFormat)) {
+  if (
+    !["DD MMM YYYY", "DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD"].includes(
+      dateFormat,
+    )
+  ) {
     return { error: "Choose a valid date format." };
   }
-  if (!["12H", "24H"].includes(timeFormat)) return { error: "Choose a valid time format." };
-  if (timeZone.length > 100) return { error: "Choose a valid time zone." };
+  if (!["12H", "24H"].includes(timeFormat)) {
+    return { error: "Choose a valid time format." };
+  }
+  if (timeZone.length > 100) {
+    return { error: "Choose a valid time zone." };
+  }
 
   if (timeZone) {
     try {
       new Intl.DateTimeFormat("en", { timeZone }).format(new Date());
     } catch (error) {
-      if (error instanceof RangeError) return { error: "Choose a valid time zone." };
+      if (error instanceof RangeError) {
+        return { error: "Choose a valid time zone." };
+      }
       throw error;
     }
   }

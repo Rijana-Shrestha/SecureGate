@@ -2,9 +2,7 @@
 
 import { useEffect, Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import NewPasswordFields, {
-  meetsPasswordRules,
-} from "@/components/NewPasswordFields";
+import NewPasswordFields, { meetsPasswordRules } from "@/components/NewPasswordFields";
 
 function ResetPasswordForm() {
   const router = useRouter();

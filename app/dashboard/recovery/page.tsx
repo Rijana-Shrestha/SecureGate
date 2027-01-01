@@ -1,19 +1,12 @@
-import { Suspense } from "react";
 import { prisma } from "@/lib/prisma";
 import { dateFormatter, requireUser } from "@/lib/dashboard";
 import { regenerateRecoveryCodes } from "../actions";
 import ActionForm, { ReauthFields } from "../ActionForm";
 import { Badge, Card, PageHeader } from "../ui";
 
-export default function Recovery() {
-  return (
-    <Suspense fallback={null}>
-      <RecoveryContent />
-    </Suspense>
-  );
-}
+export const instant = false;
 
-async function RecoveryContent() {
+export default async function Recovery() {
   const { userId } = await requireUser();
   const [codes, format] = await Promise.all([
     prisma.recoveryCode.findMany({ where: { userId }, orderBy: { id: "asc" }, select: { id: true, usedAt: true } }),
@@ -36,12 +29,12 @@ async function RecoveryContent() {
           ))}
         </ul>
       </Card>
-      <Card title="Regenerate codes" note="All existing codes stop working immediately." className="mt-4">
+      {(await requireUser()).user.mfaEnabled && <Card title="Regenerate codes" note="All existing codes stop working immediately." className="mt-4">
         <ActionForm action={regenerateRecoveryCodes} label="Regenerate recovery codes" danger className="max-w-sm space-y-3">
           <ReauthFields />
           <label className="flex gap-2 text-sm"><input type="checkbox" required /> I understand my old codes will be invalid.</label>
         </ActionForm>
-      </Card>
+      </Card>}
     </>
   );
 }

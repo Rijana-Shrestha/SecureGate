@@ -256,6 +256,7 @@ export async function resetPassword(
         where: { id: user.id },
         data: {
           passwordHash: newPasswordHash,
+          mustChangePassword: false,
           passwordChangedAt: new Date(),
         },
       });

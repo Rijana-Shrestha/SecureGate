@@ -14,12 +14,12 @@ export function Submit({ pending, children, danger }: { pending: boolean; childr
 }
 
 // Password plus a second factor, required before sensitive changes.
-export function ReauthFields() {
+export function ReauthFields({ code = true }: { code?: boolean }) {
   return (
     <>
       <PasswordInput name="password" label="Current password" required autoComplete="current-password" />
-      <input name="code" required maxLength={19} autoComplete="one-time-code" aria-label="Authenticator or recovery code"
-        placeholder="Authenticator code or recovery code" className={inputClass} />
+      {code && <input name="code" required maxLength={19} autoComplete="one-time-code" aria-label="Authenticator or recovery code"
+        placeholder="Authenticator code or recovery code" className={inputClass} />}
     </>
   );
 }

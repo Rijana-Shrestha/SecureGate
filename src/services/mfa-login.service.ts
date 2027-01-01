@@ -6,7 +6,7 @@ import { consumeRateLimit, resetRateLimit } from "@/lib/security/login-rate-limi
 import { SecondFactorError, consumeSecondFactor } from "@/lib/security/second-factor";
 
 const MFA_RATE_LIMIT_SCOPE = "mfa-login";
-const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
+const SESSION_DURATION_MS = 24 * 60 * 60 * 1000;
 
 export class MFALoginError extends Error {
   constructor(message: string) {
@@ -67,7 +67,11 @@ export async function verifyLoginMFA(
 }
 
 // Logs the sign-in and raises an alert when the browser has not been seen before.
-async function recordSignIn(userId: string, sessionId: string, method: "totp" | "recovery") {
+export async function recordSignIn(
+  userId: string,
+  sessionId: string,
+  method: "totp" | "recovery" | "email-otp",
+) {
   const session = await prisma.session.findUnique({ where: { id: sessionId } });
   const seenBefore = await prisma.session.count({
     where: { userId, id: { not: sessionId }, userAgent: session?.userAgent, mfaVerifiedAt: { not: null } },
@@ -75,7 +79,11 @@ async function recordSignIn(userId: string, sessionId: string, method: "totp" | 
 
   if (method === "recovery") await audit("RECOVERY_CODE_USED", userId);
   await audit("LOGIN_SUCCESS", userId, {
-    method: method === "totp" ? "Password + TOTP" : "Password + recovery code",
+    method: {
+      totp: "Password + TOTP",
+      recovery: "Password + recovery code",
+      "email-otp": "Password + email OTP",
+    }[method],
   });
   if (!seenBefore) await audit("NEW_DEVICE_LOGIN", userId);
 }

@@ -6,7 +6,6 @@ import {
   evaluatePasswordStrength,
   generateStrongPassword,
   getPasswordStrengthColors,
-  passwordRules,
 } from "@/lib/security/password-strength";
 
 export const meetsPasswordRules = (password: string, identity: string[] = []) =>
@@ -65,7 +64,7 @@ export default function NewPasswordFields({
         <PasswordInput
           {...shared}
           label={label}
-          minLength={12}
+          minLength={15}
           value={password}
           placeholder="Create password"
           onChange={(e) => {
@@ -120,26 +119,14 @@ export default function NewPasswordFields({
                 />
               ))}
             </div>
-            <ul className="grid gap-x-3 gap-y-1.5 pt-1 text-xs sm:grid-cols-2">
-              {passwordRules.map((rule) => {
-                const passed = rule.test(password);
-                return (
-                  <li
-                    key={rule.label}
-                    className={`flex gap-1.5 ${passed ? "text-green-700" : "text-slate-500"}`}
-                  >
-                    <span>{passed ? "✓" : "○"}</span>
-                    {rule.label}
-                  </li>
-                );
-              })}
-            </ul>
-            {strength.score < 5 &&
-              passwordRules.every((rule) => rule.test(password)) && (
-                <p className="text-xs text-red-600">
-                  {strength.feedback.join(" ")}
-                </p>
-              )}
+            {strength.bits > 0 && (
+              <p className="text-xs text-slate-500">
+                Estimated entropy: about {strength.bits} bits
+              </p>
+            )}
+            {strength.score < 5 && (
+              <p className="text-xs text-red-600">{strength.feedback[0]}</p>
+            )}
           </div>
         )}
       </div>

@@ -8,6 +8,8 @@ import PasswordInput from "@/components/PasswordInput";
 type LoginResponse = {
   error?: string;
   requiresMFA?: boolean;
+  requiresEmailOTP?: boolean;
+  emailHint?: string;
   registrationPending?: boolean;
   redirectTo?: string;
   retryAfterSeconds?: number;
@@ -31,12 +33,14 @@ function formatRemainingTime(totalSeconds: number): string {
 export default function LoginPage() {
   const router = useRouter();
 
-  const [step, setStep] = useState<"password" | "mfa">("password");
+  const [step, setStep] = useState<"password" | "mfa" | "emailOTP">("password");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [emailHint, setEmailHint] = useState("");
   const [code, setCode] = useState("");
   const [useRecovery, setUseRecovery] = useState(false);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [retryAfterSeconds, setRetryAfterSeconds] = useState<number | null>(
     null,
@@ -69,6 +73,7 @@ export default function LoginPage() {
   async function handlePasswordLogin(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setMessage("");
     if (retryAfterSeconds === 0) {
       setRetryAfterSeconds(null);
       setLockoutDeadline(null);
@@ -112,9 +117,25 @@ export default function LoginPage() {
       }
 
       // Continue normal login for an existing account.
-      if (result.requiresMFA) {
+      if (result.redirectTo) {
+        window.location.assign(result.redirectTo);
+        return;
+      }
+
+      if (result.requiresEmailOTP) {
         setPassword("");
+        setCode("");
+        setUseRecovery(false);
+        setEmailHint(result.emailHint || "your email address");
         setError("");
+        setMessage("");
+        setStep("emailOTP");
+      } else if (result.requiresMFA) {
+        setPassword("");
+        setCode("");
+        setUseRecovery(false);
+        setError("");
+        setMessage("");
         setStep("mfa");
       }
     } catch (err) {
@@ -124,7 +145,7 @@ export default function LoginPage() {
     }
   }
 
-  async function handleMFAVerification(
+  async function handleSecondFactorVerification(
     event: React.FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
@@ -132,19 +153,27 @@ export default function LoginPage() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch("/api/auth/mfa/verify-login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      const response = await fetch(
+        step === "emailOTP"
+          ? "/api/auth/email-otp/verify-login"
+          : "/api/auth/mfa/verify-login",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ code }),
         },
-        body: JSON.stringify({ code }),
-      });
+      );
 
       const result = await response.json();
 
       if (!response.ok) {
         throw new Error(
-          result.error || "MFA verification failed. Please try again.",
+          result.error ||
+            (step === "emailOTP"
+              ? "Email verification failed. Please try again."
+              : "MFA verification failed. Please try again."),
         );
       }
 
@@ -159,11 +188,37 @@ export default function LoginPage() {
     }
   }
 
+  async function resendEmailOTP() {
+    setError("");
+    setMessage("");
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch("/api/auth/email-otp/resend-login", {
+        method: "POST",
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to resend the code.");
+      }
+
+      setMessage(result.message || "A new sign-in code has been sent.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
   function goBack() {
     setStep("password");
     setPassword("");
     setCode("");
+    setEmailHint("");
+    setUseRecovery(false);
     setError("");
+    setMessage("");
   }
 
   return (
@@ -175,7 +230,9 @@ export default function LoginPage() {
           <p className="mt-2 text-sm text-slate-600">
             {step === "password"
               ? "Sign in to your secure SecureGate account."
-              : "Verify your identity using your authenticator app."}
+              : step === "mfa"
+                ? "Verify your identity using your authenticator app."
+                : `Enter the sign-in code sent to ${emailHint}.`}
           </p>
         </div>
 
@@ -255,13 +312,17 @@ export default function LoginPage() {
             </button>
           </form>
         ) : (
-          <form onSubmit={handleMFAVerification} className="space-y-5">
+          <form onSubmit={handleSecondFactorVerification} className="space-y-5">
             <div>
               <label
                 htmlFor="code"
                 className="mb-2 block text-sm font-medium text-slate-700"
               >
-                {useRecovery ? "Recovery Code" : "Authenticator Code"}
+                {step === "emailOTP"
+                  ? "Email verification code"
+                  : useRecovery
+                    ? "Recovery Code"
+                    : "Authenticator Code"}
               </label>
 
               <input
@@ -280,6 +341,7 @@ export default function LoginPage() {
                       : value.replace(/\D/g, ""),
                   );
                   setError("");
+                  setMessage("");
                 }}
                 placeholder={
                   useRecovery ? "XXXX-XXXX-XXXX-XXXX" : "Enter 6-digit code"
@@ -301,20 +363,36 @@ export default function LoginPage() {
                   {error}
                 </p>
               )}
+              {message && (
+                <p role="status" className="mt-2 text-sm font-medium text-green-700">
+                  {message}
+                </p>
+              )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setUseRecovery(!useRecovery);
-                setCode("");
-              }}
-              className="text-sm font-medium text-blue-600 hover:underline"
-            >
-              {useRecovery
-                ? "Use authenticator code instead"
-                : "Lost your phone? Use a recovery code"}
-            </button>
+            {step === "mfa" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setUseRecovery(!useRecovery);
+                  setCode("");
+                }}
+                className="text-sm font-medium text-blue-600 hover:underline"
+              >
+                {useRecovery
+                  ? "Use authenticator code instead"
+                  : "Lost your phone? Use a recovery code"}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={resendEmailOTP}
+                disabled={isSubmitting}
+                className="text-sm font-medium text-blue-600 hover:underline disabled:opacity-50"
+              >
+                Resend email code
+              </button>
+            )}
 
             <button
               type="submit"
@@ -326,7 +404,11 @@ export default function LoginPage() {
               }
               className="w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
             >
-              {isSubmitting ? "Verifying..." : "Verify and Sign In"}
+              {isSubmitting
+                ? "Verifying..."
+                : step === "emailOTP"
+                  ? "Verify email and sign in"
+                  : "Verify and Sign In"}
             </button>
 
             <button

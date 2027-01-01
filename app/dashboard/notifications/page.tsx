@@ -1,17 +1,10 @@
-import { Suspense } from "react";
 import { requireUser } from "@/lib/dashboard";
 import { ALERT_EVENTS, FAILED_EVENTS, eventLabel } from "@/lib/security/events";
 import { Card, EventTable, PageHeader, pageNumber } from "../ui";
 
-export default function Notifications({ searchParams }: PageProps<"/dashboard/notifications">) {
-  return (
-    <Suspense fallback={null}>
-      <NotificationsContent searchParams={searchParams} />
-    </Suspense>
-  );
-}
+export const instant = false;
 
-async function NotificationsContent({ searchParams }: Pick<PageProps<"/dashboard/notifications">, "searchParams">) {
+export default async function Notifications({ searchParams }: PageProps<"/dashboard/notifications">) {
   const { userId } = await requireUser();
   const page = pageNumber(String((await searchParams).page ?? "1"));
 

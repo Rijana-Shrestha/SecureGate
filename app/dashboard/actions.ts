@@ -28,11 +28,11 @@ const field = (form: FormData, name: string) => String(form.get(name) ?? "").tri
 async function reauthenticate(userId: string, form: FormData, needsCode = true) {
   if (!(await consumeRateLimit("reauth", userId)).allowed) return "Too many attempts. Please try again in 15 minutes.";
 
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { passwordHash: true } });
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { passwordHash: true, mfaEnabled: true } });
   if (!(await verifyPassword(user.passwordHash, String(form.get("password") ?? "")))) {
     return "Your current password is incorrect.";
   }
-  if (needsCode) {
+  if (needsCode && user.mfaEnabled) {
     try {
       if ((await consumeSecondFactor(userId, field(form, "code"))) === "recovery") {
         await audit("RECOVERY_CODE_USED", userId);
@@ -45,6 +45,13 @@ async function reauthenticate(userId: string, form: FormData, needsCode = true) 
   }
   await resetRateLimit("reauth", userId);
   return null;
+}
+
+export async function markReviewed(): Promise<ActionState> {
+  const { userId } = await requireUser();
+  await audit("ACTIVITY_REVIEWED", userId);
+  refresh();
+  return { message: "Marked as reviewed." };
 }
 
 export async function revokeSessions(_: ActionState, form: FormData): Promise<ActionState> {
@@ -62,11 +69,12 @@ export async function revokeSessions(_: ActionState, form: FormData): Promise<Ac
 }
 
 export async function regenerateRecoveryCodes(_: ActionState, form: FormData): Promise<ActionState> {
-  const { userId } = await requireUser();
+  const { userId, user } = await requireUser();
+  if (!user.mfaEnabled) return { error: "Enable MFA first." };
   const error = await reauthenticate(userId, form);
   if (error) return { error };
 
-  const { codes, rows } = createRecoveryCodes(userId);
+  const { codes, rows } = await createRecoveryCodes(userId);
   await prisma.$transaction([
     prisma.recoveryCode.deleteMany({ where: { userId } }),
     prisma.recoveryCode.createMany({ data: rows }),
@@ -83,10 +91,10 @@ export async function startAuthenticator(_: ActionState, form: FormData): Promis
   const error = await reauthenticate(userId, form);
   if (error) return { error };
 
-  const setting = await prisma.mFASetting.findUniqueOrThrow({ where: { userId } });
+  const setting = await prisma.mFASetting.findUnique({ where: { userId } });
   const { secret, qrCodeDataUrl } = await generateMFASetup(user.email);
   const ticket = encryptSecret(
-    JSON.stringify({ userId, secret, old: setting.encryptedSecret, expires: Date.now() + 10 * 60 * 1000 }),
+    JSON.stringify({ userId, secret, old: setting?.encryptedSecret ?? "", expires: Date.now() + 10 * 60 * 1000 }),
   );
   return { qr: qrCodeDataUrl, secret, ticket };
 }
@@ -108,11 +116,18 @@ export async function confirmAuthenticator(_: ActionState, form: FormData): Prom
   const result = await verifyMFACodeWithStep(ticket.secret, field(form, "code"));
   if (!result.valid || result.timeStep === undefined) return { error: "Invalid authentication code." };
 
-  const { codes, rows } = createRecoveryCodes(userId);
+  const { codes, rows } = await createRecoveryCodes(userId);
   const replaced = await prisma.$transaction(async (tx) => {
-    const updated = await tx.mFASetting.updateMany({
+    const data = { encryptedSecret: encryptSecret(ticket.secret), confirmedAt: new Date(), lastUsedTotpStep: BigInt(result.timeStep!) };
+    if (!ticket.old) {
+      // First enrolment: the updateMany guard makes the ticket single-use.
+      const first = await tx.user.updateMany({ where: { id: userId, mfaEnabled: false }, data: { mfaEnabled: true } });
+      if (first.count !== 1) return false;
+      await tx.mFASetting.upsert({ where: { userId }, create: { userId, ...data }, update: data });
+    }
+    const updated = !ticket.old ? { count: 1 } : await tx.mFASetting.updateMany({
       where: { userId, encryptedSecret: ticket.old }, // a ticket works once
-      data: { encryptedSecret: encryptSecret(ticket.secret), confirmedAt: new Date(), lastUsedTotpStep: BigInt(result.timeStep!) },
+      data,
     });
     if (updated.count !== 1) return false;
 

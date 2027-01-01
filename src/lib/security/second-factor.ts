@@ -2,7 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { decryptSecret } from "./encryption";
 import { verifyMFACodeWithStep } from "./mfa";
-import { hashRecoveryCode } from "./recovery-codes";
+import { matchesRecoveryCode } from "./recovery-codes";
 
 export class SecondFactorError extends Error {}
 
@@ -15,8 +15,12 @@ export async function consumeSecondFactor(
   db: Pick<typeof prisma, "mFASetting" | "recoveryCode"> = prisma,
 ): Promise<"totp" | "recovery"> {
   if (isRecoveryCode(code)) {
+    let id = "";
+    for (const row of await db.recoveryCode.findMany({ where: { userId, usedAt: null } })) {
+      if (await matchesRecoveryCode(code, row.codeHash)) id = row.id;
+    }
     const used = await db.recoveryCode.updateMany({
-      where: { userId, codeHash: hashRecoveryCode(code), usedAt: null },
+      where: { id, usedAt: null },
       data: { usedAt: new Date() },
     });
     if (used.count !== 1) throw new SecondFactorError("Invalid or already used recovery code.");

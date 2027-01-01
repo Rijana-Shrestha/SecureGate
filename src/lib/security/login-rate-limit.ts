@@ -3,9 +3,9 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 
-const MAX_ATTEMPTS = 5;
-const WINDOW_DURATION_MS = 15 * 60 * 1000;
-const BLOCK_DURATION_MS = 15 * 60 * 1000;
+const MAX_ATTEMPTS = 3;
+const WINDOW_DURATION_MS = 30 * 60 * 1000;
+const BLOCK_DURATION_MS = 30 * 60 * 1000;
 
 type RateLimitResult = {
   allowed: boolean;

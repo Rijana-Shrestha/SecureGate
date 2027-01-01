@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { requireUser } from "@/lib/dashboard";
@@ -7,19 +6,13 @@ import { Card, EventTable, PageHeader, pageNumber } from "../ui";
 
 const STATUSES: Record<string, string[]> = {
   successful: ["LOGIN_SUCCESS"],
-  failed: ["LOGIN_FAILED", "MFA_FAILED", "LOGIN_BLOCKED"],
+  failed: ["LOGIN_FAILED", "MFA_FAILED"],
   blocked: ["LOGIN_BLOCKED"],
 };
 
-export default function LoginHistory({ searchParams }: PageProps<"/dashboard/logins">) {
-  return (
-    <Suspense fallback={null}>
-      <LoginHistoryContent searchParams={searchParams} />
-    </Suspense>
-  );
-}
+export const instant = false;
 
-async function LoginHistoryContent({ searchParams }: Pick<PageProps<"/dashboard/logins">, "searchParams">) {
+export default async function LoginHistory({ searchParams }: PageProps<"/dashboard/logins">) {
   const { userId } = await requireUser();
   const params = await searchParams;
   const get = (key: string) => (typeof params[key] === "string" ? params[key] : "");
@@ -45,16 +38,7 @@ async function LoginHistoryContent({ searchParams }: Pick<PageProps<"/dashboard/
         <button className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white">Filter</button>
       </form>
       <Card>
-        <EventTable
-          where={where}
-          page={pageNumber(get("page"))}
-          query={{ status, from, device }}
-          emptyMessage={
-            status || from || device
-              ? "No sign-in events match these filters."
-              : "No sign-ins are recorded yet. Successful sign-ins are logged after MFA verification; localhost does not prevent logging, though location details may be unavailable."
-          }
-        />
+        <EventTable where={where} page={pageNumber(get("page"))} query={{ status, from, device }} />
       </Card>
       <p className="mt-4 text-sm text-slate-600">
         Don&apos;t recognise a sign-in? <Link href="/dashboard/password" className="font-semibold text-blue-700">Change your password</Link> and{" "}

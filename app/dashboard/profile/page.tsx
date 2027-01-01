@@ -1,33 +1,13 @@
-import { Suspense } from "react";
 import { prisma } from "@/lib/prisma";
 import { dateFormatter, requireUser } from "@/lib/dashboard";
 import { Card, PageHeader, Rows } from "../ui";
 import UsernameForm from "./UsernameForm";
 
-export default function Profile() {
-  return (
-    <Suspense fallback={null}>
-      <ProfileContent />
-    </Suspense>
-  );
-}
+export const instant = false;
 
-async function ProfileContent() {
+export default async function Profile() {
   const { userId } = await requireUser();
-  const [user, format] = await Promise.all([
-    prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-      select: {
-        username: true,
-        email: true,
-        accountStatus: true,
-        createdAt: true,
-        emailVerifiedAt: true,
-        mfaEnabled: true,
-      },
-    }),
-    dateFormatter(),
-  ]);
+  const [user, format] = await Promise.all([prisma.user.findUniqueOrThrow({ where: { id: userId } }), dateFormatter()]);
 
   return (
     <>

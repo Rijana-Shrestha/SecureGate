@@ -41,7 +41,6 @@ export async function changePassword(
     !session ||
     !session.mfaVerifiedAt ||
     !session.user.emailVerifiedAt ||
-    !session.user.mfaEnabled ||
     session.user.accountStatus !== "ACTIVE"
   ) {
     throw new ChangePasswordError(
@@ -53,7 +52,7 @@ export async function changePassword(
 
   // Stop someone with a borrowed session from guessing the current password.
   if (!(await consumeRateLimit("change-password", userId)).allowed) {
-    throw new ChangePasswordError("Too many attempts. Please try again in 15 minutes.");
+    throw new ChangePasswordError("Too many attempts. Please try again in 30 minutes.");
   }
 
   const user = await prisma.user.findUnique({
@@ -124,6 +123,7 @@ export async function changePassword(
       },
       data: {
         passwordHash: newPasswordHash,
+        mustChangePassword: false,
         passwordChangedAt: now,
       },
     });
