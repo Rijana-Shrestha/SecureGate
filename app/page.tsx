@@ -88,7 +88,7 @@ export default async function Home() {
               <span className="h-2 w-2 rounded-full bg-green-400" /> Security
               Focused Authentication
             </p>
-            <h1 className="mt-6 text-5xl font-bold leading-[1.05] tracking-tight">
+            <h1 className="mt-6 text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl">
               One gateway.
               <span className="block text-[var(--gold)]">
                 Multiple layers of protection.
@@ -112,13 +112,13 @@ export default async function Home() {
           {/* Illustrative preview of the dashboard; decorative only. */}
           <div
             aria-hidden="true"
-            className="rounded-3xl border border-white/15 bg-white/10 p-4 shadow-2xl backdrop-blur"
+            className="mx-auto w-full max-w-[30rem] rounded-3xl border border-white/15 bg-white/10 p-3 shadow-2xl backdrop-blur"
           >
-            <div className="rounded-2xl bg-slate-50 p-5 text-slate-900">
+            <div className="rounded-2xl bg-slate-50 p-4 text-slate-900">
               <div>
-                <p className="font-semibold">Security overview</p>
+                <p className="text-sm font-semibold">Security overview</p>
               </div>
-              <div className="mt-4 grid grid-cols-3 gap-3">
+              <div className="mt-3 grid grid-cols-3 gap-2">
                 {[
                   ["Score", "92"],
                   ["MFA", "On"],
@@ -126,16 +126,16 @@ export default async function Home() {
                 ].map(([label, value]) => (
                   <div
                     key={label}
-                    className="rounded-xl border border-slate-200 bg-white p-3"
+                    className="rounded-xl border border-slate-200 bg-white p-2.5"
                   >
                     <p className="text-xs text-slate-500">{label}</p>
-                    <p className="text-2xl font-bold">{value}</p>
+                    <p className="text-xl font-bold">{value}</p>
                   </div>
                 ))}
               </div>
-              <div className="mt-3 rounded-xl border border-slate-200 bg-white p-4">
+              <div className="mt-2 rounded-xl border border-slate-200 bg-white p-3">
                 <p className="text-xs text-slate-500">Sign-in activity</p>
-                <div className="mt-3 flex h-24 items-end gap-2">
+                <div className="mt-2 flex h-20 items-end gap-2">
                   {[
                     { height: 35, color: "bg-emerald-500" },
                     { height: 55, color: "bg-emerald-500" },
@@ -152,7 +152,7 @@ export default async function Home() {
                     />
                   ))}
                 </div>
-                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[10px] text-slate-500">
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-[10px] text-slate-500">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-emerald-500" />
                     Successful
@@ -167,7 +167,7 @@ export default async function Home() {
                   </span>
                 </div>
               </div>
-              <ul className="mt-3 space-y-2 text-sm">
+              <ul className="mt-2 space-y-1.5 text-xs">
                 {[
                   { item: "Successful sign-in", color: "text-emerald-600" },
                   { item: "Password changed", color: "text-amber-600" },
@@ -175,7 +175,7 @@ export default async function Home() {
                 ].map(({ item, color }) => (
                   <li
                     key={item}
-                    className="flex items-center gap-2 rounded-lg bg-white px-3 py-2"
+                    className="flex items-center gap-2 rounded-lg bg-white px-2 py-1.5"
                   >
                     <span className={color} aria-hidden="true">
                       ●

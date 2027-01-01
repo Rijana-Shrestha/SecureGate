@@ -127,23 +127,23 @@ export default function RegisterPage() {
             Secure authentication
           </p>
 
-          <h1 className="mt-5 text-4xl font-bold leading-tight sm:text-5xl lg:text-4xl">
+          <h1 className="mt-6 text-4xl font-bold leading-tight sm:text-5xl lg:text-4xl">
             Your security
             <span className="block text-blue-300">starts here.</span>
           </h1>
 
-          <p className="mt-6 max-w-md leading-7 text-blue-100">
+          <p className="mt-7 max-w-md leading-7 text-blue-100">
             Create your account with multiple layers of protection designed to
             keep your information secure.
           </p>
 
-          <div className="my-8 flex justify-center lg:my-5">
+          <div className="my-9 flex justify-center lg:my-7">
             <div className="flex h-44 w-44 items-center justify-center rounded-full border border-blue-400/30 bg-blue-400/10 lg:h-32 lg:w-32">
               <span className="text-8xl lg:text-7xl">🛡️</span>
             </div>
           </div>
 
-          <div className="space-y-4 lg:space-y-3">
+          <div className="space-y-4 lg:space-y-4">
             {[
               ["Strong password protection", "Argon2id password hashing"],
               ["Human verification", "Image-selection CAPTCHA"],
@@ -163,7 +163,7 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        <p className="mt-8 text-xs text-blue-300 lg:mt-4">
+        <p className="mt-8 text-xs text-blue-300 lg:mt-6">
           Built with security in mind.
         </p>
       </section>
