@@ -1,6 +1,6 @@
 import "server-only";
 
-import { audit } from "@/lib/security/audit";
+import { audit, auditRateLimited } from "@/lib/security/audit";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit, resetRateLimit } from "@/lib/security/login-rate-limit";
 import { SecondFactorError, consumeSecondFactor } from "@/lib/security/second-factor";
@@ -23,6 +23,12 @@ export async function verifyLoginMFA(
   const rateLimit = await consumeRateLimit(MFA_RATE_LIMIT_SCOPE, userId);
 
   if (!rateLimit.allowed) {
+    await auditRateLimited(
+      "AUTHENTICATOR_ATTEMPTS_LIMITED",
+      userId,
+      30 * 60,
+      { method: "Authenticator or recovery code" },
+    );
     throw new MFALoginError(
       "Too many unsuccessful authenticator attempts. Please try again later.",
     );
@@ -53,6 +59,14 @@ export async function verifyLoginMFA(
 
     await audit("MFA_FAILED", userId);
     const left = rateLimit.remainingAttempts;
+    if (left === 0) {
+      await auditRateLimited(
+        "AUTHENTICATOR_ATTEMPTS_LIMITED",
+        userId,
+        30 * 60,
+        { method: "Authenticator or recovery code" },
+      );
+    }
     throw new MFALoginError(
       left
         ? `${error.message} ${left} attempt${left === 1 ? "" : "s"} remaining.`

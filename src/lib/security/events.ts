@@ -8,6 +8,12 @@ export const EVENTS: Record<string, [string, string, "success" | "failed" | "blo
   LOGIN_FAILED: ["Failed sign-in (wrong password)", "Login", "failed"],
   LOGIN_BLOCKED: ["Sign-in blocked by rate limit", "Security", "blocked"],
   MFA_FAILED: ["Wrong or reused MFA code", "MFA", "failed"],
+  OTP_REQUEST_COOLDOWN: ["OTP request blocked by cooldown", "Security", "blocked"],
+  OTP_REQUEST_HOURLY_LIMIT: ["OTP request blocked by hourly limit", "Security", "blocked"],
+  OTP_REQUEST_DAILY_LIMIT: ["OTP request blocked by daily limit", "Security", "blocked"],
+  EMAIL_OTP_ATTEMPTS_LIMITED: ["Email OTP blocked after too many attempts", "Security", "blocked"],
+  AUTHENTICATOR_ATTEMPTS_LIMITED: ["Authenticator attempts blocked by rate limit", "Security", "blocked"],
+  MFA_SETUP_ATTEMPTS_LIMITED: ["Authenticator setup blocked by rate limit", "Security", "blocked"],
   ACCOUNT_LOCKED: ["Account locked after repeated wrong passwords", "Security", "blocked"],
   PASSWORD_BREACHED: ["Your password is vulnerable, please change it", "Security", "blocked"],
   LOGOUT: ["Signed out", "Sessions", "success"],
@@ -22,10 +28,15 @@ export const EVENTS: Record<string, [string, string, "success" | "failed" | "blo
   ACTIVITY_REVIEWED: ["Security activity reviewed", "Security", "success"],
 };
 
-// These always send an email; users cannot switch them off.
+// These send mandatory alerts; rate-limited events are deduplicated per window.
 export const ALERT_EVENTS = new Set([
   "NEW_DEVICE_LOGIN",
   "ACCOUNT_LOCKED",
+  "OTP_REQUEST_COOLDOWN",
+  "OTP_REQUEST_HOURLY_LIMIT",
+  "OTP_REQUEST_DAILY_LIMIT",
+  "EMAIL_OTP_ATTEMPTS_LIMITED",
+  "AUTHENTICATOR_ATTEMPTS_LIMITED",
   "PASSWORD_BREACHED",
   "PASSWORD_CHANGED",
   "PASSWORD_RESET",
@@ -35,6 +46,16 @@ export const ALERT_EVENTS = new Set([
   "USERNAME_CHANGED",
 ]);
 
-export const FAILED_EVENTS = ["LOGIN_FAILED", "LOGIN_BLOCKED", "MFA_FAILED"];
+export const FAILED_EVENTS = [
+  "LOGIN_FAILED",
+  "LOGIN_BLOCKED",
+  "MFA_FAILED",
+  "OTP_REQUEST_COOLDOWN",
+  "OTP_REQUEST_HOURLY_LIMIT",
+  "OTP_REQUEST_DAILY_LIMIT",
+  "EMAIL_OTP_ATTEMPTS_LIMITED",
+  "AUTHENTICATOR_ATTEMPTS_LIMITED",
+  "MFA_SETUP_ATTEMPTS_LIMITED",
+];
 
 export const eventLabel = (type: string) => EVENTS[type]?.[0] ?? type;

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/lib/prisma";
+import { auditRateLimited } from "@/lib/security/audit";
 import { hashOTP } from "@/lib/security/email-otp";
 
 const MAX_OTP_ATTEMPTS = 5;
@@ -64,6 +65,22 @@ export async function verifyPendingRegistrationEmail(
     });
 
     if (!verification) {
+      const exhaustedVerification = await tx.emailVerification.findFirst({
+        where: {
+          pendingRegistrationId: pendingRegistration.id,
+          activatedAt: { not: null },
+          usedAt: null,
+          expiresAt: { gt: now },
+          attempts: { gte: MAX_OTP_ATTEMPTS },
+        },
+        orderBy: { createdAt: "desc" },
+        select: { id: true },
+      });
+
+      if (exhaustedVerification) {
+        return { success: false as const, reason: "ATTEMPTS_EXHAUSTED" as const };
+      }
+
       return { success: false as const, reason: "EXPIRED" as const };
     }
 
@@ -133,10 +150,29 @@ export async function verifyPendingRegistrationEmail(
         );
 
       case "INCORRECT":
+        if (!result.left) {
+          await auditRateLimited(
+            "EMAIL_OTP_ATTEMPTS_LIMITED",
+            undefined,
+            5 * 60,
+            { method: "Registration email OTP" },
+          );
+        }
         throw new EmailVerificationError(
           result.left
             ? `Incorrect verification code. ${result.left} attempt${result.left === 1 ? "" : "s"} remaining.`
             : "Too many failed attempts. Please request a new code.",
+        );
+
+      case "ATTEMPTS_EXHAUSTED":
+        await auditRateLimited(
+          "EMAIL_OTP_ATTEMPTS_LIMITED",
+          undefined,
+          5 * 60,
+          { method: "Registration email OTP" },
+        );
+        throw new EmailVerificationError(
+          "Too many failed attempts. Please request a new code.",
         );
 
       case "EXPIRED":

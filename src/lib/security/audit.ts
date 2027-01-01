@@ -48,3 +48,72 @@ export async function audit(
     }
   }
 }
+
+export async function auditRateLimited(
+  eventType: string,
+  userId: string | undefined,
+  alertWindowSeconds: number,
+  details: Record<string, string> = {},
+) {
+  let shouldSendAlert = false;
+
+  try {
+    const ipAddress = await clientIp();
+    const context = await requestContext();
+
+    shouldSendAlert = await prisma.$transaction(async (tx) => {
+      if (userId && ALERT_EVENTS.has(eventType)) {
+        const lockKey = `security-alert:${eventType}:${userId}`;
+        await tx.$queryRaw`
+          WITH lock_result AS MATERIALIZED (
+            SELECT pg_advisory_xact_lock(hashtext(${lockKey})::bigint)
+          )
+          SELECT 1::integer AS locked
+          FROM lock_result
+        `;
+      }
+
+      const recentAlert =
+        userId && ALERT_EVENTS.has(eventType)
+          ? await tx.auditLog.findFirst({
+              where: {
+                userId,
+                eventType,
+                createdAt: {
+                  gte: new Date(
+                    Date.now() - Math.max(1, alertWindowSeconds) * 1000,
+                  ),
+                },
+              },
+              select: { id: true },
+            })
+          : null;
+
+      await tx.auditLog.create({
+        data: {
+          eventType,
+          userId,
+          ipAddress,
+          details: { ...context, ...details },
+        },
+      });
+
+      return !!userId && ALERT_EVENTS.has(eventType) && !recentAlert;
+    });
+  } catch (error) {
+    console.error("Rate-limit audit log failed:", error);
+    return;
+  }
+
+  if (shouldSendAlert && userId) {
+    try {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { email: true },
+      });
+      if (user) await sendSecurityAlert(user.email, eventLabel(eventType));
+    } catch (error) {
+      console.error("Security alert email failed:", error);
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/lib/prisma";
+import { auditRateLimited } from "@/lib/security/audit";
 import {
   activateEmailOTP,
   createEmailOTP,
@@ -76,6 +77,22 @@ export async function verifyLoginEmailOTP(
       });
 
       if (!verification) {
+        const exhaustedVerification = await tx.emailVerification.findFirst({
+          where: {
+            userId,
+            activatedAt: { not: null },
+            usedAt: null,
+            expiresAt: { gt: now },
+            attempts: { gte: MAX_OTP_ATTEMPTS },
+          },
+          orderBy: { createdAt: "desc" },
+          select: { id: true },
+        });
+
+        if (exhaustedVerification) {
+          return { success: false as const, reason: "ATTEMPTS_EXHAUSTED" as const };
+        }
+
         return { success: false as const, reason: "EXPIRED" as const };
       }
 
@@ -147,12 +164,32 @@ export async function verifyLoginEmailOTP(
   }
 
   if (!result.success) {
+    if (result.reason === "ATTEMPTS_EXHAUSTED") {
+      await auditRateLimited(
+        "EMAIL_OTP_ATTEMPTS_LIMITED",
+        userId,
+        5 * 60,
+        { method: "Sign-in email OTP" },
+      );
+      throw new LoginEmailOTPError(
+        "Too many failed attempts. Please sign in again to request a new code.",
+      );
+    }
+
     if (result.reason === "SESSION") {
       throw new LoginEmailOTPError(
         "Your login session has expired. Please sign in again.",
       );
     }
     if (result.reason === "INCORRECT") {
+      if (result.attemptsLeft === 0) {
+        await auditRateLimited(
+          "EMAIL_OTP_ATTEMPTS_LIMITED",
+          userId,
+          5 * 60,
+          { method: "Sign-in email OTP" },
+        );
+      }
       throw new LoginEmailOTPError(
         result.attemptsLeft
           ? `Incorrect verification code. ${result.attemptsLeft} attempt${result.attemptsLeft === 1 ? "" : "s"} remaining.`

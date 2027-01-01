@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHmac, randomInt } from "crypto";
 import { prisma } from "@/lib/prisma";
+import { auditRateLimited } from "@/lib/security/audit";
 
 const OTP_EXPIRY_MINUTES = 5;
 const RESEND_COOLDOWN_MS = 60 * 1000;
@@ -16,6 +17,8 @@ export class EmailOTPRequestLimitError extends Error {
   constructor(
     message: string,
     public readonly retryAfterSeconds: number,
+    public readonly reason: "COOLDOWN" | "HOURLY_LIMIT" | "DAILY_LIMIT",
+    public readonly alertWindowSeconds: number,
   ) {
     super(message);
     this.name = "EmailOTPRequestLimitError";
@@ -70,77 +73,97 @@ export async function createEmailOTP(owner: EmailOTPOwner, context?: string) {
 
   const ownerWhere = getOwnerWhere(owner);
 
-  const verification = await prisma.$transaction(async (tx) => {
-    await lockOTPRequests(tx, owner);
+  let verification: { id: string };
 
-    const latestRequest = await tx.emailOTPRequest.findFirst({
-      where: ownerWhere,
-      orderBy: { createdAt: "desc" },
-      select: { createdAt: true },
-    });
+  try {
+    verification = await prisma.$transaction(async (tx) => {
+      await lockOTPRequests(tx, owner);
 
-    if (latestRequest) {
-      const elapsed = now.getTime() - latestRequest.createdAt.getTime();
+      const latestRequest = await tx.emailOTPRequest.findFirst({
+        where: ownerWhere,
+        orderBy: { createdAt: "desc" },
+        select: { createdAt: true },
+      });
 
-      if (elapsed < RESEND_COOLDOWN_MS) {
-        const retryAfter = Math.ceil((RESEND_COOLDOWN_MS - elapsed) / 1000);
+      if (latestRequest) {
+        const elapsed = now.getTime() - latestRequest.createdAt.getTime();
 
+        if (elapsed < RESEND_COOLDOWN_MS) {
+          const retryAfter = Math.ceil((RESEND_COOLDOWN_MS - elapsed) / 1000);
+
+          throw new EmailOTPRequestLimitError(
+            "Please wait before requesting another verification code.",
+            retryAfter,
+            "COOLDOWN",
+            RESEND_COOLDOWN_MS / 1000,
+          );
+        }
+      }
+
+      const hourlyCount = await tx.emailOTPRequest.count({
+        where: {
+          ...ownerWhere,
+          createdAt: {
+            gte: new Date(now.getTime() - 60 * 60 * 1000),
+          },
+        },
+      });
+
+      if (hourlyCount >= MAX_REQUESTS_PER_HOUR) {
         throw new EmailOTPRequestLimitError(
-          "Please wait before requesting another verification code.",
-          retryAfter,
+          "You have reached the hourly OTP request limit. Please try again later.",
+          3600,
+          "HOURLY_LIMIT",
+          60 * 60,
         );
       }
-    }
 
-    const hourlyCount = await tx.emailOTPRequest.count({
-      where: {
-        ...ownerWhere,
-        createdAt: {
-          gte: new Date(now.getTime() - 60 * 60 * 1000),
+      const dailyCount = await tx.emailOTPRequest.count({
+        where: {
+          ...ownerWhere,
+          createdAt: {
+            gte: new Date(now.getTime() - 24 * 60 * 60 * 1000),
+          },
         },
-      },
-    });
+      });
 
-    if (hourlyCount >= MAX_REQUESTS_PER_HOUR) {
-      throw new EmailOTPRequestLimitError(
-        "You have reached the hourly OTP request limit. Please try again later.",
-        3600,
+      if (dailyCount >= MAX_REQUESTS_PER_DAY) {
+        throw new EmailOTPRequestLimitError(
+          "You have reached the daily OTP request limit. Please try again later.",
+          86400,
+          "DAILY_LIMIT",
+          24 * 60 * 60,
+        );
+      }
+
+      const created = await tx.emailVerification.create({
+        data: {
+          ...owner,
+          tokenHash,
+          expiresAt,
+          attempts: 0,
+          activatedAt: null,
+        },
+        select: { id: true },
+      });
+
+      await tx.emailOTPRequest.create({
+        data: owner,
+      });
+
+      return created;
+    });
+  } catch (error) {
+    if (error instanceof EmailOTPRequestLimitError) {
+      await auditRateLimited(
+        `OTP_REQUEST_${error.reason}`,
+        "userId" in owner ? owner.userId : undefined,
+        error.alertWindowSeconds,
+        { method: "Email OTP request" },
       );
     }
-
-    const dailyCount = await tx.emailOTPRequest.count({
-      where: {
-        ...ownerWhere,
-        createdAt: {
-          gte: new Date(now.getTime() - 24 * 60 * 60 * 1000),
-        },
-      },
-    });
-
-    if (dailyCount >= MAX_REQUESTS_PER_DAY) {
-      throw new EmailOTPRequestLimitError(
-        "You have reached the daily OTP request limit. Please try again later.",
-        86400,
-      );
-    }
-
-    const created = await tx.emailVerification.create({
-      data: {
-        ...owner,
-        tokenHash,
-        expiresAt,
-        attempts: 0,
-        activatedAt: null,
-      },
-      select: { id: true },
-    });
-
-    await tx.emailOTPRequest.create({
-      data: owner,
-    });
-
-    return created;
-  });
+    throw error;
+  }
 
   return {
     id: verification.id,

@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash, randomBytes } from "node:crypto";
 
-import { audit, clientIp } from "@/lib/security/audit";
+import { audit, auditRateLimited, clientIp } from "@/lib/security/audit";
 import { consumeRateLimit } from "@/lib/security/login-rate-limit";
 import { createRecoveryCodes } from "@/lib/security/recovery-codes";
 import { prisma } from "@/lib/prisma";
@@ -57,12 +57,26 @@ export async function confirmMFASetup(
 
   const rateLimit = await consumeRateLimit("mfa-setup", pendingRegistration.id);
   if (!rateLimit.allowed) {
+    await auditRateLimited(
+      "MFA_SETUP_ATTEMPTS_LIMITED",
+      undefined,
+      30 * 60,
+      { method: "Authenticator setup" },
+    );
     throw new MFAVerificationError("Too many failed attempts. Please try again later.");
   }
 
   const verification = skip ? { valid: true, timeStep: 0 } : await verifyMFACodeWithStep(decryptSecret(pendingRegistration.encryptedMfaSecret!), submittedCode);
 
   if (!verification.valid || verification.timeStep === undefined) {
+    if (rateLimit.remainingAttempts === 0) {
+      await auditRateLimited(
+        "MFA_SETUP_ATTEMPTS_LIMITED",
+        undefined,
+        30 * 60,
+        { method: "Authenticator setup" },
+      );
+    }
     throw new MFAVerificationError(
       rateLimit.remainingAttempts
         ? `Invalid authentication code. ${rateLimit.remainingAttempts} attempt${rateLimit.remainingAttempts === 1 ? "" : "s"} remaining.`
