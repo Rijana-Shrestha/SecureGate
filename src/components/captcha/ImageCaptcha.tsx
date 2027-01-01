@@ -5,12 +5,28 @@ import Script from "next/script";
 
 const STATUS = {
   idle: ["Not verified", "Please complete the verification.", "text-slate-600"],
-  verifying: ["Verifying", "Please wait while we verify your selection.", "text-blue-700"],
-  verified: ["Verified", "Verification successful. You can continue.", "text-green-700"],
-  failed: ["Verification failed", "Verification unsuccessful. Please try again.", "text-red-600"],
-  expired: ["Expired", "Your verification expired. Please verify again.", "text-amber-700"],
+  verifying: [
+    "Verifying",
+    "Please wait while we verify your selection.",
+    "text-blue-700",
+  ],
+  verified: ["Verified", "Verification successful.", "text-green-700"],
+  failed: [
+    "Verification failed",
+    "Verification unsuccessful. Please try again.",
+    "text-red-600",
+  ],
+  expired: [
+    "Expired",
+    "Your verification expired. Please verify again.",
+    "text-amber-700",
+  ],
 } as const;
-type Widget = { render: (el: HTMLElement, o: object) => number; getResponse: (id: number) => string; reset: (id: number) => void };
+type Widget = {
+  render: (el: HTMLElement, o: object) => number;
+  getResponse: (id: number) => string;
+  reset: (id: number) => void;
+};
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type CaptchaImage = {
@@ -26,7 +42,9 @@ type CaptchaChallenge = {
 };
 
 type ImageCaptchaProps = {
-  onSubmit: (data: { token: string; selectedImageIds: string[] } | null) => void;
+  onSubmit: (
+    data: { token: string; selectedImageIds: string[] } | null,
+  ) => void;
   disabled?: boolean;
 };
 
@@ -45,19 +63,33 @@ export default function ImageCaptcha({
   const widget = useRef<number | null>(null);
   const verificationLock = useRef(false);
   const report = useRef(onSubmit);
-  useEffect(() => { report.current = onSubmit; });
-  const api = () => (window as unknown as { grecaptcha?: Widget & { ready: (f: () => void) => void } }).grecaptcha;
-  const expire = useCallback(() => { setStatus("expired"); report.current(null); }, []);
-  const renderWidget = () => api()?.ready(() => {
-    if (box.current && !box.current.hasChildNodes()) {
-      widget.current = api()!.render(box.current, { sitekey: process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY, "expired-callback": expire });
-    }
+  useEffect(() => {
+    report.current = onSubmit;
   });
+  const api = () =>
+    (
+      window as unknown as {
+        grecaptcha?: Widget & { ready: (f: () => void) => void };
+      }
+    ).grecaptcha;
+  const expire = useCallback(() => {
+    setStatus("expired");
+    report.current(null);
+  }, []);
+  const renderWidget = () =>
+    api()?.ready(() => {
+      if (box.current && !box.current.hasChildNodes()) {
+        widget.current = api()!.render(box.current, {
+          sitekey: process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY,
+          "expired-callback": expire,
+        });
+      }
+    });
 
-  const loadChallenge = useCallback(async () => {
+  const loadChallenge = useCallback(async (preserveStatus = false) => {
     verificationLock.current = false;
     setIsVerifying(false);
-    setStatus("idle");
+    if (!preserveStatus) setStatus("idle");
     report.current(null);
     if (widget.current !== null) api()?.reset(widget.current);
     setLoading(true);
@@ -97,7 +129,10 @@ export default function ImageCaptcha({
 
   useEffect(() => {
     if (!challenge) return;
-    const timer = setTimeout(expire, Math.max(0, Date.parse(challenge.expiresAt) - Date.now()));
+    const timer = setTimeout(
+      expire,
+      Math.max(0, Date.parse(challenge.expiresAt) - Date.now()),
+    );
     return () => clearTimeout(timer);
   }, [challenge, expire]);
 
@@ -126,20 +161,26 @@ export default function ImageCaptcha({
     setIsVerifying(true);
     setStatus("verifying");
     const id = widget.current;
-    const selection = { token: challenge.token, selectedImageIds: selectedImages };
+    const selection = {
+      token: challenge.token,
+      selectedImageIds: selectedImages,
+    };
     let ok = false;
 
     try {
       const res = await fetch("/api/captcha", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...selection, recaptcha: id === null ? "" : api()?.getResponse(id) }),
+        body: JSON.stringify({
+          ...selection,
+          recaptcha: id === null ? "" : api()?.getResponse(id),
+        }),
       }).catch(() => null);
       const result = res?.ok ? await res.json().catch(() => null) : null;
       ok = result?.verified === true;
       setStatus(ok ? "verified" : "failed");
       onSubmit(ok ? selection : null);
-      if (!ok) void loadChallenge();
+      if (!ok) void loadChallenge(true);
     } finally {
       setIsVerifying(false);
       if (!ok) verificationLock.current = false;
@@ -168,7 +209,10 @@ export default function ImageCaptcha({
         </button>
       </div>
 
-      <Script src="https://www.google.com/recaptcha/api.js?render=explicit" onReady={renderWidget} />
+      <Script
+        src="https://www.google.com/recaptcha/api.js?render=explicit"
+        onReady={renderWidget}
+      />
 
       {loading && (
         <p className="py-8 text-center text-sm text-gray-500">
@@ -249,7 +293,9 @@ export default function ImageCaptcha({
       )}
 
       <div ref={box} />
-      <p role="status" className={`text-sm ${STATUS[status][2]}`}><strong>{STATUS[status][0]}.</strong> {STATUS[status][1]}</p>
+      <p role="status" className={`text-sm ${STATUS[status][2]}`}>
+        <strong>{STATUS[status][0]}.</strong> {STATUS[status][1]}
+      </p>
 
       {challenge && !loading && (
         <>
