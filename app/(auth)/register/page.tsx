@@ -127,7 +127,7 @@ export default function RegisterPage() {
             Secure authentication
           </p>
 
-          <h1 className="mt-6 text-4xl font-bold leading-tight sm:text-5xl lg:text-4xl">
+          <h1 className="mt-10 text-4xl font-bold leading-tight sm:text-5xl lg:text-4xl">
             Your security
             <span className="block text-blue-300">starts here.</span>
           </h1>
