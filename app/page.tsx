@@ -53,7 +53,7 @@ export default async function Home() {
   return (
     <main className="min-h-screen bg-white text-slate-900">
       {/* Hero */}
-      <div className="relative overflow-hidden bg-blue-950 text-white">
+      <div className="relative min-h-dvh overflow-hidden bg-blue-950 text-white">
         <div
           aria-hidden="true"
           className="absolute -top-40 right-0 h-[32rem] w-[32rem] rounded-full bg-blue-500/50 blur-3xl"
