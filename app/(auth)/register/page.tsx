@@ -127,17 +127,17 @@ export default function RegisterPage() {
             Secure authentication
           </p>
 
-          <h1 className="mt-10 text-4xl font-bold leading-tight sm:text-5xl lg:text-4xl">
+          <h1 className="mt-12 text-4xl font-bold leading-tight sm:text-5xl lg:text-4xl">
             Your security
             <span className="block text-blue-300">starts here.</span>
           </h1>
 
-          <p className="mt-7 max-w-md leading-7 text-blue-100">
+          <p className="mt-5 max-w-md leading-7 text-blue-100">
             Create your account with multiple layers of protection designed to
             keep your information secure.
           </p>
 
-          <div className="my-9 flex justify-center lg:my-7">
+          <div className="my-11 flex justify-center lg:my-9">
             <div className="flex h-44 w-44 items-center justify-center rounded-full border border-blue-400/30 bg-blue-400/10 lg:h-32 lg:w-32">
               <span className="text-8xl lg:text-7xl">🛡️</span>
             </div>
