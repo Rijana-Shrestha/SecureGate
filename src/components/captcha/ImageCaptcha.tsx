@@ -62,6 +62,7 @@ export default function ImageCaptcha({
   const box = useRef<HTMLDivElement>(null);
   const widget = useRef<number | null>(null);
   const verificationLock = useRef(false);
+  const initialLoadStarted = useRef(false);
   const report = useRef(onSubmit);
   useEffect(() => {
     report.current = onSubmit;
@@ -124,6 +125,8 @@ export default function ImageCaptcha({
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off fetch on mount
+    if (initialLoadStarted.current) return;
+    initialLoadStarted.current = true;
     void loadChallenge();
   }, [loadChallenge]);
 
