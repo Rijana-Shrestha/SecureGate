@@ -124,7 +124,6 @@ export default function ImageCaptcha({
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off fetch on mount
     if (initialLoadStarted.current) return;
     initialLoadStarted.current = true;
     void loadChallenge();
