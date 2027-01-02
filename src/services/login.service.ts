@@ -62,7 +62,8 @@ export async function verifyLoginCredentials(
     },
   });
 
-  const limitKey = user?.email ?? pendingRegistration?.email ?? normalizedIdentifier;
+  const limitKey =
+    user?.email ?? pendingRegistration?.email ?? normalizedIdentifier;
 
   const rateLimit = await consumeRateLimit(LOGIN_RATE_LIMIT_SCOPE, limitKey);
 
@@ -77,7 +78,10 @@ export async function verifyLoginCredentials(
   // Always do two password checks, so every kind of account takes the same time.
   const [userPasswordOk, pendingPasswordOk] = await Promise.all([
     verifyPassword(user?.passwordHash ?? (await dummyHash), password),
-    verifyPassword(pendingRegistration?.passwordHash ?? (await dummyHash), password),
+    verifyPassword(
+      pendingRegistration?.passwordHash ?? (await dummyHash),
+      password,
+    ),
   ]);
 
   // Existing registered user.
@@ -85,7 +89,10 @@ export async function verifyLoginCredentials(
     await resetRateLimit(LOGIN_RATE_LIMIT_SCOPE, limitKey);
 
     if (await isBreached(password)) {
-      await prisma.user.update({ where: { id: user.id }, data: { mustChangePassword: true } });
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { mustChangePassword: true },
+      });
       await audit("PASSWORD_BREACHED", user.id);
     }
 
@@ -125,7 +132,8 @@ export async function verifyLoginCredentials(
   }
 
   await audit("LOGIN_FAILED", user?.id);
-  if (user && rateLimit.remainingAttempts === 0) await audit("ACCOUNT_LOCKED", user.id);
+  if (user && rateLimit.remainingAttempts === 0)
+    await audit("ACCOUNT_LOCKED", user.id);
   throw new LoginError(
     getFailedLoginMessage(rateLimit.remainingAttempts),
     rateLimit.retryAfterSeconds,

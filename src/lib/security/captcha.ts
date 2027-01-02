@@ -27,15 +27,15 @@ function shuffle<T>(items: T[]): T[] {
   return shuffled;
 }
 
-// Random mirroring, tilt, crop, colour and noise, so a challenge image does not
-// match its source file closely. This raises the cost of simple matching; it
-// does not stop an image-recognition model.
+// Random mirroring, tilt, crop, colour and noise, so a challenge image does not match its source file closely.
 async function distort(original: Buffer): Promise<Buffer> {
   const angle = (randomInt(2) ? 1 : -1) * (6 + randomInt(9));
   const mirrored = sharp(original).resize(300, 300, { fit: "cover" });
   if (randomInt(2)) mirrored.flop();
 
-  const tilted = await sharp(await mirrored.toBuffer()).rotate(angle).toBuffer();
+  const tilted = await sharp(await mirrored.toBuffer())
+    .rotate(angle)
+    .toBuffer();
   const { width = 300, height = 300 } = await sharp(tilted).metadata();
 
   // Cut a random square from the middle, clear of the corners left by tilting.
@@ -62,15 +62,21 @@ async function distort(original: Buffer): Promise<Buffer> {
   }
 
   return sharp(cropped)
-    .composite([{ input: noise, raw: { width: 200, height: 200, channels: 4 } }])
+    .composite([
+      { input: noise, raw: { width: 200, height: 200, channels: 4 } },
+    ])
     .jpeg({ quality: 65 + randomInt(21) })
     .toBuffer();
 }
 
 function chooseRandomCategory(): string {
   // A category needs enough photos to fill the three correct squares.
-  const categories = [...new Set(captchaImages.map((image) => image.category))].filter(
-    (name) => captchaImages.filter((image) => image.category === name).length >= CORRECT_IMAGES,
+  const categories = [
+    ...new Set(captchaImages.map((image) => image.category)),
+  ].filter(
+    (name) =>
+      captchaImages.filter((image) => image.category === name).length >=
+      CORRECT_IMAGES,
   );
 
   return categories[randomInt(categories.length)];

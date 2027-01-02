@@ -29,11 +29,19 @@ export type PasswordStrength = {
   bits: number;
 };
 
-// The only place the password rules are defined (UI and server both use it).
 export const passwordRules = [
-  { message: "Use at least 15 characters. A few unrelated words work well.", test: (p: string) => p.length >= 15 },
-  { message: "This password is easy to guess. Please try another strong password.",
-    test: (p: string) => p.length > 0 && !isCommonPassword(p) && zxcvbn(p.slice(0, 128)).score >= 3 },
+  {
+    message: "Use at least 15 characters. A few unrelated words work well.",
+    test: (p: string) => p.length >= 15,
+  },
+  {
+    message:
+      "This password is easy to guess. Please try another strong password.",
+    test: (p: string) =>
+      p.length > 0 &&
+      !isCommonPassword(p) &&
+      zxcvbn(p.slice(0, 128)).score >= 3,
+  },
 ];
 
 export function evaluatePasswordStrength(
@@ -61,7 +69,8 @@ export function evaluatePasswordStrength(
   let bits = 0;
   const feedback = failed.map((rule) => rule.message);
   if (personal) feedback.push("Do not include your username or email.");
-  if ("guessesLog10" in guess && password) bits = Math.round(guess.guessesLog10 * Math.log2(10));
+  if ("guessesLog10" in guess && password)
+    bits = Math.round(guess.guessesLog10 * Math.log2(10));
 
   return { score, label, feedback, bits };
 }
@@ -111,7 +120,10 @@ function randomIndex(max: number) {
 export function generateStrongPassword(inputs: string[] = [], length = 18) {
   const all = CHARSETS.join("");
   for (;;) {
-    const password = Array.from({ length }, () => all[randomIndex(all.length)]).join("");
+    const password = Array.from(
+      { length },
+      () => all[randomIndex(all.length)],
+    ).join("");
     if (
       passwordRules.every((rule) => rule.test(password)) &&
       !containsIdentity(password, inputs)

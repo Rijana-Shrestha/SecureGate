@@ -120,6 +120,7 @@ export default function NewPasswordFields({
                 />
               ))}
             </div>
+
             {(suggested || strength.bits > 0) && (
               <p className="text-xs text-slate-500">
                 {suggested

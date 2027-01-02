@@ -6,10 +6,14 @@ export async function verifyRecaptcha(token: unknown) {
   if (!secret || typeof token !== "string" || !token) return false;
   try {
     const res = await fetch("https://www.google.com/recaptcha/api/siteverify", {
-      method: "POST", body: new URLSearchParams({ secret, response: token }), signal: AbortSignal.timeout(5000),
+      method: "POST",
+      body: new URLSearchParams({ secret, response: token }),
+      signal: AbortSignal.timeout(5000),
     });
     const data = await res.json();
-    return data.success === true && !/over free quota/i.test(JSON.stringify(data));
+    return (
+      data.success === true && !/over free quota/i.test(JSON.stringify(data))
+    );
   } catch {
     return false;
   }
