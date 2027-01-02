@@ -32,7 +32,6 @@ export const EVENTS: Record<string, [string, string, "success" | "failed" | "blo
 export const ALERT_EVENTS = new Set([
   "NEW_DEVICE_LOGIN",
   "ACCOUNT_LOCKED",
-  "OTP_REQUEST_COOLDOWN",
   "OTP_REQUEST_HOURLY_LIMIT",
   "OTP_REQUEST_DAILY_LIMIT",
   "EMAIL_OTP_ATTEMPTS_LIMITED",

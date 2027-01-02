@@ -1,6 +1,8 @@
 import "server-only";
 import { createHash } from "node:crypto";
 
+export const BREACHED_MESSAGE = "This password has appeared in a data breach. Please choose another one.";
+
 // Have I Been Pwned range API: only 5 characters of the SHA-1 hash leave the server.
 export async function isBreached(password: string) {
   const hash = createHash("sha1").update(password).digest("hex").toUpperCase();

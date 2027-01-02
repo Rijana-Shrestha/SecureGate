@@ -90,7 +90,7 @@ export async function register(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Username or email is already registered or being used in another registration.",
+            "That username is not available. Please choose another one.",
         },
         { status: 409 },
       );

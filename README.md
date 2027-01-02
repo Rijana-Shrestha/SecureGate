@@ -1,18 +1,18 @@
 # SecureGate – Secure Authentication System
 
-SecureGate is a web-based secure authentication system developed as part of the Advanced Cyber Security coursework. It demonstrates the design and implementation of security-focused authentication mechanisms, including user registration, email verification, password management and mandatory multi-factor authentication (MFA).
+SecureGate is a web-based secure authentication system developed as part of the Advanced Cyber Security coursework. It demonstrates the design and implementation of security-focused authentication mechanisms, including user registration, email verification, password management and optional multi-factor authentication (MFA).
 
 The system applies established security principles to help protect user accounts against common authentication threats while providing a straightforward user experience.
 
 ## 1. Key Features
 
-- **Secure User Registration:** Supports account registration with email verification and mandatory MFA setup.
+- **Secure User Registration:** Supports account registration with email verification and an MFA setup step that can be skipped.
 - **Password Strength Assessment:** Evaluates password strength and provides feedback during password creation.
 - **Password Security:** Enforces password validation rules, rejects common passwords and prevents reuse of previous passwords.
 - **Password Hashing:** Uses Argon2id to securely hash user passwords rather than storing plaintext passwords.
-- **Image CAPTCHA:** Uses an image-selection CAPTCHA to help protect registration against automated submissions.
+- **CAPTCHA:** Combines a Google reCAPTCHA v2 checkbox with an image-selection CAPTCHA to help protect registration against automated submissions.
 - **Email Verification:** Uses time-limited, six-digit one-time passwords (OTPs) delivered through email.
-- **Mandatory Multi-Factor Authentication:** Requires users to configure and verify authenticator-app-based TOTP authentication.
+- **Multi-Factor Authentication:** Users can enable authenticator-app TOTP at registration or later. Without it, sign-in requires an emailed one-time code.
 - **Recovery Codes:** Generates single-use recovery codes to support account recovery when an authenticator is unavailable.
 - **Password Reset:** Provides a password-reset process using time-limited, single-use reset tokens.
 - **Session Security:** Uses cryptographically generated opaque session tokens, with SHA-256 hashes stored in the database.
@@ -33,7 +33,7 @@ The system applies established security principles to help protect user accounts
 | Password Strength Assessment | zxcvbn                                |
 | Multi-Factor Authentication  | Time-based One-Time Password (TOTP)   |
 | Email Delivery               | Resend                                |
-| CAPTCHA                      | Image-selection CAPTCHA               |
+| CAPTCHA                      | reCAPTCHA v2 and image selection      |
 | Session Management           | Opaque database-backed sessions       |
 | Deployment                   | Vercel                                |
 
@@ -93,6 +93,8 @@ Open `.env` and provide the appropriate values:
 | `EMAIL_OTP_SECRET`    | Secret used to generate HMAC-SHA256 hashes of email verification OTPs.               |
 | `MFA_ENCRYPTION_KEY`  | Base64-encoded encryption key used to protect stored MFA secrets.                    |
 | `NODE_ENV`            | Application environment, such as `development` or `production`.                      |
+| `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` | Google reCAPTCHA v2 checkbox site key (required for registration). |
+| `RECAPTCHA_SECRET_KEY` | Matching reCAPTCHA secret key. Without it, registration is refused. |
 
 ### Step 3: Generate the security secrets
 
@@ -134,6 +136,10 @@ MFA_ENCRYPTION_KEY="your_generated_key"
 - Protect and securely back up the `MFA_ENCRYPTION_KEY`. Existing encrypted MFA secrets depend on this key. Changing it without a secure key-rotation and data-re-encryption process can make existing MFA secrets unreadable.
 - Obtain the Resend API key from your Resend account.
 - Ensure the PostgreSQL connection strings point to an accessible database.
+
+### Step 4: Password blocklist
+
+`data/common-passwords.txt` is included. To rebuild it from SecLists, run `node scripts/build-blocklist.mjs`.
 
 ## 6. Database Setup
 
@@ -209,6 +215,11 @@ SecureGate deliberately does not force periodic password changes. NIST SP 800-63
 
 Reference: NIST (2025) *Digital Identity Guidelines: Authentication and Authenticator Management* (SP 800-63B-4). Available at: https://pages.nist.gov/800-63-4/sp800-63b.html
 
+## CAPTCHA photos and hosting
+
+- Add photos to `captcha-images/` as `<category>-<number>.jpg` (cat, dog, bicycle, bus, traffic-light, electric-pole). Use at least 3 per category; a photo must show only one of these things.
+- Rate limits use the visitor's address. Vercel sets it safely. When self-hosting, run the app behind a reverse proxy that appends the real address to `X-Forwarded-For`.
+
 ## 10. Live Deployment
 
 SecureGate is deployed using Vercel.
@@ -218,6 +229,6 @@ SecureGate is deployed using Vercel.
 
 ## 11. Academic Context
 
-SecureGate was developed as part of the Advanced Cyber Security coursework. The project demonstrates the practical application of secure authentication principles, password security mechanisms, email verification, CAPTCHA protection, session management and mandatory multi-factor authentication in a modern web application.
+SecureGate was developed as part of the Advanced Cyber Security coursework. The project demonstrates the practical application of secure authentication principles, password security mechanisms, email verification, CAPTCHA protection, session management and multi-factor authentication in a modern web application.
 
 The implementation aims to illustrate how multiple complementary security controls can be integrated to improve the security and reliability of an authentication system.

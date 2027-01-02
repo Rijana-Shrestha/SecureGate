@@ -5,7 +5,7 @@ import { readFile } from "fs/promises";
 import path from "path";
 import sharp from "sharp";
 import { prisma } from "../prisma";
-import { captchaImages, type CaptchaCategory } from "./captcha-images";
+import { captchaImages } from "./captcha-images";
 
 const CAPTCHA_EXPIRY_MINUTES = 5;
 const MAX_ATTEMPTS = 5;
@@ -27,8 +27,51 @@ function shuffle<T>(items: T[]): T[] {
   return shuffled;
 }
 
-function chooseRandomCategory(): CaptchaCategory {
-  const categories: CaptchaCategory[] = ["cats", "dogs", "bicycles"];
+// Random mirroring, tilt, crop, colour and noise, so a challenge image does not
+// match its source file closely. This raises the cost of simple matching; it
+// does not stop an image-recognition model.
+async function distort(original: Buffer): Promise<Buffer> {
+  const angle = (randomInt(2) ? 1 : -1) * (6 + randomInt(9));
+  const mirrored = sharp(original).resize(300, 300, { fit: "cover" });
+  if (randomInt(2)) mirrored.flop();
+
+  const tilted = await sharp(await mirrored.toBuffer()).rotate(angle).toBuffer();
+  const { width = 300, height = 300 } = await sharp(tilted).metadata();
+
+  // Cut a random square from the middle, clear of the corners left by tilting.
+  const size = 190 + randomInt(31);
+  const cropped = await sharp(tilted)
+    .extract({
+      left: Math.floor((width - size) / 2) - 10 + randomInt(21),
+      top: Math.floor((height - size) / 2) - 10 + randomInt(21),
+      width: size,
+      height: size,
+    })
+    .resize(200, 200)
+    .modulate({
+      brightness: 0.85 + randomInt(31) / 100,
+      saturation: 0.6 + randomInt(81) / 100,
+      hue: randomInt(41) - 20,
+    })
+    .toBuffer();
+
+  const noise = Buffer.alloc(200 * 200 * 4);
+  for (let i = 0; i < noise.length; i += 4) {
+    noise.fill(randomInt(256), i, i + 3);
+    noise[i + 3] = 45;
+  }
+
+  return sharp(cropped)
+    .composite([{ input: noise, raw: { width: 200, height: 200, channels: 4 } }])
+    .jpeg({ quality: 65 + randomInt(21) })
+    .toBuffer();
+}
+
+function chooseRandomCategory(): string {
+  // A category needs enough photos to fill the three correct squares.
+  const categories = [...new Set(captchaImages.map((image) => image.category))].filter(
+    (name) => captchaImages.filter((image) => image.category === name).length >= CORRECT_IMAGES,
+  );
 
   return categories[randomInt(categories.length)];
 }
@@ -51,18 +94,7 @@ export async function createCaptchaChallenge() {
         path.join(process.cwd(), "captcha-images", image.file),
       );
 
-      // Random crop, brightness and quality so the bytes differ every challenge.
-      const file = await sharp(original)
-        .resize(220, 220, { fit: "cover" })
-        .extract({
-          left: randomInt(21),
-          top: randomInt(21),
-          width: 200,
-          height: 200,
-        })
-        .modulate({ brightness: 0.9 + randomInt(21) / 100 })
-        .jpeg({ quality: 70 + randomInt(21) })
-        .toBuffer();
+      const file = await distort(original);
 
       return {
         id: randomUUID(),

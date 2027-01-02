@@ -26,7 +26,7 @@ const field = (form: FormData, name: string) => String(form.get(name) ?? "").tri
 
 // Step-up authentication. Returns an error message, or null when the user is confirmed.
 async function reauthenticate(userId: string, form: FormData, needsCode = true) {
-  if (!(await consumeRateLimit("reauth", userId)).allowed) return "Too many attempts. Please try again in 15 minutes.";
+  if (!(await consumeRateLimit("reauth", userId)).allowed) return "Too many attempts. Please try again in 30 minutes.";
 
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { passwordHash: true, mfaEnabled: true } });
   if (!(await verifyPassword(user.passwordHash, String(form.get("password") ?? "")))) {

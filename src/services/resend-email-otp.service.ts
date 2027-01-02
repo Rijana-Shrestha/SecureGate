@@ -7,7 +7,7 @@ import {
   discardEmailOTP,
   EmailOTPRequestLimitError,
 } from "@/lib/security/email-otp";
-import { sendVerificationOTP } from "@/lib/email";
+import { sendRegistrationEmail } from "@/lib/security/registration-mail";
 
 export { EmailOTPRequestLimitError };
 
@@ -42,7 +42,7 @@ export async function resendVerificationOTP(
   const { id, otp } = await createEmailOTP(owner);
 
   try {
-    await sendVerificationOTP(pendingRegistration.email, otp);
+    await sendRegistrationEmail(pendingRegistration.email, otp);
 
     const activated = await activateEmailOTP(owner, id);
 

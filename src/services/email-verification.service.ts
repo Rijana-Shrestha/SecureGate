@@ -84,7 +84,13 @@ export async function verifyPendingRegistrationEmail(
       return { success: false as const, reason: "EXPIRED" as const };
     }
 
-    if (verification.tokenHash !== tokenHash) {
+    // An address that already has an account can never be verified again.
+    const account = await tx.user.findUnique({
+      where: { email: normalizedEmail },
+      select: { id: true },
+    });
+
+    if (account || verification.tokenHash !== tokenHash) {
       const attemptUpdate = await tx.emailVerification.updateMany({
         where: {
           id: verification.id,

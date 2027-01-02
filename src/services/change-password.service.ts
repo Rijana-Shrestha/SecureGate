@@ -1,5 +1,6 @@
 import "server-only";
 import { audit } from "@/lib/security/audit";
+import { BREACHED_MESSAGE, isBreached } from "@/lib/security/breach";
 import { containsIdentity } from "@/lib/security/password-strength";
 
 import { prisma } from "@/lib/prisma";
@@ -87,6 +88,10 @@ export async function changePassword(
     throw new ChangePasswordError(
       "You cannot reuse your current or five previous passwords.",
     );
+  }
+
+  if (await isBreached(newPassword)) {
+    throw new ChangePasswordError(BREACHED_MESSAGE);
   }
 
   // Hash the new password using Argon2id.

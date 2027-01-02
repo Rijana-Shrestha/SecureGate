@@ -95,8 +95,8 @@ export default function SetupMFAPage() {
         </h1>
 
         <p className="mb-6 text-sm text-slate-600">
-          Protect your SecureGate account by connecting an authenticator app. MFA
-          setup is required before accessing your dashboard.
+          Protect your SecureGate account by connecting an authenticator app. MFA is
+          optional but recommended. Without it, sign-in uses an emailed code.
         </p>
 
         {!success && (

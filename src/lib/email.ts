@@ -34,6 +34,25 @@ export async function sendVerificationOTP(email: string, otp: string) {
   return data;
 }
 
+export async function sendAlreadyRegisteredEmail(email: string) {
+  const { error } = await resend.emails.send({
+    from: FROM_EMAIL,
+    to: email,
+    subject: "You already have a SecureGate account",
+    html: `
+      <p>Someone, possibly you, tried to register with this email address.</p>
+      <p>You already have an account, so no new one was created. Please sign in,
+      or use "Forgot password" if you need to.</p>
+      <p>If this was not you, you can ignore this message.</p>
+    `,
+  });
+
+  if (error) {
+    console.error("Account notice email error:", error);
+    throw new Error("Unable to send verification email.");
+  }
+}
+
 export async function sendLoginOTP(email: string, otp: string) {
   const { data, error } = await resend.emails.send({
     from: FROM_EMAIL,

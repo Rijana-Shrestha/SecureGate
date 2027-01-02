@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHash, randomBytes } from "crypto";
 import { audit } from "@/lib/security/audit";
+import { BREACHED_MESSAGE, isBreached } from "@/lib/security/breach";
 import { containsIdentity } from "@/lib/security/password-strength";
 import { prisma } from "@/lib/prisma";
 import { sendPasswordResetEmail } from "@/lib/email";
@@ -208,6 +209,10 @@ export async function resetPassword(
 
   if (Boolean(user) === Boolean(pendingRegistration)) {
     throw new PasswordResetError("Invalid or expired password reset link.");
+  }
+
+  if (await isBreached(newPassword)) {
+    throw new PasswordResetError(BREACHED_MESSAGE);
   }
 
   // Hash the new password using Argon2id.

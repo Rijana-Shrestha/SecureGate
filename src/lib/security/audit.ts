@@ -6,7 +6,13 @@ import { eventLabel, ALERT_EVENTS } from "./events";
 
 export async function clientIp() {
   const h = await headers();
-  return h.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+  // Vercel writes this header itself, replacing anything the visitor sends.
+  if (process.env.VERCEL) {
+    return h.get("x-vercel-forwarded-for")?.split(",")[0].trim() || "unknown";
+  }
+  // Self-hosted: run behind a reverse proxy that appends the real address.
+  // Only that last entry is trusted; earlier entries come from the visitor.
+  return h.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
 }
 
 // Approximate, IP-based location supplied by the host (Vercel). No GPS is used.

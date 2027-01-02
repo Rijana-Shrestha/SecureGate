@@ -2,13 +2,14 @@ import "server-only";
 
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/security/password";
+import { BREACHED_MESSAGE, isBreached } from "@/lib/security/breach";
 import { verifyCaptchaChallenge } from "@/lib/security/captcha";
 import {
   createEmailOTP,
   activateEmailOTP,
   discardEmailOTP,
 } from "@/lib/security/email-otp";
-import { sendVerificationOTP } from "@/lib/email";
+import { sendRegistrationEmail } from "@/lib/security/registration-mail";
 import { createPendingRegistrationToken } from "@/lib/security/pending-registration-token";
 import type { RegistrationInput } from "@/lib/security/validation";
 
@@ -51,30 +52,26 @@ export async function registerUser(
     },
   });
 
-  // 3. Check whether the username or email belongs to an existing user.
-  const existingUser = await prisma.user.findFirst({
-    where: {
-      OR: [{ username: { equals: input.username, mode: "insensitive" } }, { email: input.email }],
-    },
-    select: { id: true },
-  });
+  // 3. Usernames must be unique, so a taken one has to be reported. The message
+  // never depends on whether the email address is registered.
+  const sameName = { equals: input.username, mode: "insensitive" as const };
+  const nameTaken =
+    (await prisma.user.findFirst({ where: { username: sameName }, select: { id: true } })) ??
+    (await prisma.pendingRegistration.findFirst({
+      where: {
+        username: sameName,
+        NOT: { email: input.email, emailVerifiedAt: null },
+      },
+      select: { id: true },
+    }));
 
-  if (existingUser) {
-    throw new RegistrationError("Username or email is already registered.");
+  if (nameTaken) {
+    throw new RegistrationError("That username is not available. Please choose another one.");
   }
 
-  // 4. Check unfinished registrations too.
-  const existingPending = await prisma.pendingRegistration.findFirst({
-    where: {
-      OR: [{ username: { equals: input.username, mode: "insensitive" } }, { email: input.email }],
-    },
-    select: { id: true },
-  });
-
-  if (existingPending) {
-    throw new RegistrationError(
-      "A registration with this username or email is already in progress. Please log in with your existing password to continue.",
-    );
+  // Refuse passwords already exposed in a known breach.
+  if (await isBreached(input.password)) {
+    throw new RegistrationError(BREACHED_MESSAGE);
   }
 
   // 5. Hash the password using Argon2id.
@@ -84,6 +81,25 @@ export async function registerUser(
   const { token, tokenHash } = createPendingRegistrationToken();
 
   const expiresAt = new Date(now.getTime() + PENDING_REGISTRATION_DURATION_MS);
+
+  // A newer attempt replaces an unverified one for the same email address.
+  await prisma.pendingRegistration.deleteMany({
+    where: { email: input.email, emailVerifiedAt: null },
+  });
+
+  // A verified, unfinished registration is kept. Answer as usual.
+  const verified = await prisma.pendingRegistration.findUnique({
+    where: { email: input.email },
+    select: { id: true },
+  });
+
+  if (verified) {
+    return {
+      pendingRegistration: { username: input.username, email: input.email, expiresAt },
+      emailSent: true,
+      token,
+    };
+  }
 
   // 7. Create an unfinished registration, not an active User.
   const pendingRegistration = await prisma.pendingRegistration.create({
@@ -121,7 +137,7 @@ export async function registerUser(
 
   try {
     // 9. Send the verification email.
-    await sendVerificationOTP(pendingRegistration.email, otpRecord.otp);
+    await sendRegistrationEmail(pendingRegistration.email, otpRecord.otp);
 
     // 10. Activate the OTP only after successful delivery.
     emailSent = await activateEmailOTP(
