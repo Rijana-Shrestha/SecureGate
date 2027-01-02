@@ -11,7 +11,6 @@ const CAPTCHA_EXPIRY_MINUTES = 5;
 const MAX_ATTEMPTS = 5;
 const IMAGES_PER_CHALLENGE = 9;
 const CORRECT_IMAGES = 3;
-const originalImageCache = new Map<string, Promise<Buffer>>();
 
 function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
@@ -28,7 +27,7 @@ function shuffle<T>(items: T[]): T[] {
   return shuffled;
 }
 
-// Random mirroring, tilt, crop and colour, so a challenge image does not match its source file closely.
+// Random mirroring, tilt, crop, colour and noise, so a challenge image does not match its source file closely.
 async function distort(original: Buffer): Promise<Buffer> {
   const angle = (randomInt(2) ? 1 : -1) * (6 + randomInt(9));
   const mirrored = sharp(original).resize(300, 300, { fit: "cover" });
@@ -55,16 +54,19 @@ async function distort(original: Buffer): Promise<Buffer> {
       hue: randomInt(41) - 20,
     })
     .toBuffer();
-  return sharp(cropped).jpeg({ quality: 72 }).toBuffer();
-}
 
-function readOriginalImage(file: string): Promise<Buffer> {
-  let image = originalImageCache.get(file);
-  if (!image) {
-    image = readFile(path.join(process.cwd(), "captcha-images", file));
-    originalImageCache.set(file, image);
+  const noise = Buffer.alloc(200 * 200 * 4);
+  for (let i = 0; i < noise.length; i += 4) {
+    noise.fill(randomInt(256), i, i + 3);
+    noise[i + 3] = 45;
   }
-  return image;
+
+  return sharp(cropped)
+    .composite([
+      { input: noise, raw: { width: 200, height: 200, channels: 4 } },
+    ])
+    .jpeg({ quality: 65 + randomInt(21) })
+    .toBuffer();
 }
 
 function chooseRandomCategory(): string {
@@ -94,7 +96,9 @@ export async function createCaptchaChallenge() {
   // Fresh random IDs and inline data prevent image filenames from being exposed.
   const challengeImages = await Promise.all(
     shuffle([...correctImages, ...otherImages]).map(async (image) => {
-      const original = await readOriginalImage(image.file);
+      const original = await readFile(
+        path.join(process.cwd(), "captcha-images", image.file),
+      );
 
       const file = await distort(original);
 
