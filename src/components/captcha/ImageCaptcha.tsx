@@ -217,9 +217,23 @@ export default function ImageCaptcha({
       />
 
       {loading && (
-        <p className="py-8 text-center text-sm text-gray-500">
-          Loading CAPTCHA...
-        </p>
+        <>
+          <div className="h-16 animate-pulse rounded-lg bg-blue-50" />
+          <div
+            aria-hidden="true"
+            className="mx-auto grid w-full max-w-[330px] grid-cols-3 gap-2"
+          >
+            {Array.from({ length: 9 }, (_, i) => (
+              <div
+                key={i}
+                className="aspect-square animate-pulse rounded-lg bg-gray-100"
+              />
+            ))}
+          </div>
+          <p role="status" className="sr-only">
+            Loading CAPTCHA...
+          </p>
+        </>
       )}
 
       {error && (
@@ -294,7 +308,7 @@ export default function ImageCaptcha({
         </>
       )}
 
-      <div ref={box} />
+      <div ref={box} className="min-h-[78px]" />
       <p role="status" className={`text-sm ${STATUS[status][2]}`}>
         <strong>{STATUS[status][0]}.</strong> {STATUS[status][1]}
       </p>
